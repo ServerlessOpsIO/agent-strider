@@ -214,8 +214,9 @@ docs/handbook/
 **Moved on 2026-11-29, at the owner's request**: the GitHub client code is in the common
 module, `src/common/common/github/`: `app.py` (was `src/agent/github_app.py`), `pulls.py`
 (the steps of publishing, from `src/agent/publish.py`) and `public.py` (reading without a
-credential, from `src/agent/github.py`). The agent keeps what is its own: the reading
-tools, and what is particular to a threat model. The image copies the common package
+credential, from `src/agent/github.py`) and `reading.py` (the two tools that read a
+repository, the rest of that file, which is gone from the agent). The agent keeps what is
+particular to a threat model, and the session tool that records a finding. The image copies the common package
 beside the agent. The file names below are as first planned.
 
 **Structure Decision**: Publishing sits beside reading, in the agent. `github_app.py` knows

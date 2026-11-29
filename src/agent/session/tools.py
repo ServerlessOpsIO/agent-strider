@@ -49,6 +49,11 @@ ALL_STAGE_TOOLS = tuple(dict.fromkeys(name for names in STAGE_TOOLS.values() for
 PUBLISH_TOOLS = ("request_publication", "resolve_publication")
 ALL_TOOLS = (START,) + SESSION_TOOLS + REPOSITORY_TOOLS + ALL_STAGE_TOOLS + PUBLISH_TOOLS
 
+# What the model is told to do with a repository file once it has read it.
+AFTER_READING = (
+    "This content will not be shown to you again: record what matters now, with hold_finding."
+)
+
 SOMETHING_WENT_WRONG = (
     "That could not be done because of a fault, not because of what was asked. "
     "Tell the participants it was not recorded and carry on."
@@ -485,6 +490,32 @@ class Turn:
     def description_complete(self, session) -> str:
         """Record that the participants have said their description of the system is complete."""
         return "Noted. " + self._findings_text(session.mark_description_complete())
+
+    @_answers
+    @_changes
+    def hold_finding(self, session, kind: str, repository: str, file: str, fact: str) -> str:
+        """Record something you found in a repository file that bears on the participants' description.
+
+        Args:
+            kind: differs when the file disagrees with what a participant said; not_mentioned for a part of the system nobody has mentioned.
+            repository: The repository's name.
+            file: The path of the file it was found in.
+            fact: What the file shows, stated as a fact about the repository.
+        """
+        entry = next((r for r in rec.load_repositories(self.state)
+                      if r["name"].lower() == (repository or "").strip().lower()), None)
+        if entry is None:
+            raise Refused("That repository has not been read.")
+        finding = session.add_finding(kind, entry["name"], file, fact, entry.get("filesRead") or [])
+        if finding["reported"]:
+            return (
+                "Recorded. State it now as a fact, naming the file, and ask the participants "
+                "which is right or whether the part belongs in the model. Add nothing until they say."
+            )
+        return (
+            "Held. DO NOT mention it yet: the participants have not said their description is "
+            "complete. It will be given back to you when they do."
+        )
 
     # --- threats, ratings, mitigations, decisions -----------------------------
 

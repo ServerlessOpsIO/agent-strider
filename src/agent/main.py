@@ -33,9 +33,9 @@ from strands.tools.executors import SequentialToolExecutor
 
 from common.github import app as github_app
 import prompt as prompts
-from github import ORG, Repositories
+from common.github.reading import ORG, Repositories
 from session import record as rec
-from session.tools import CHANNEL_THREAD, DIRECT_MESSAGE, Turn, make_tools, tools_for
+from session.tools import AFTER_READING, CHANNEL_THREAD, DIRECT_MESSAGE, Turn, make_tools, tools_for
 
 
 def _require_env(name):
@@ -233,7 +233,7 @@ def _answer(agent, payload, prompt, log, now):
                 texts.extend(block["text"] for block in message["content"] if "text" in block)
         return texts
 
-    repositories = Repositories(state, person_texts)
+    repositories = Repositories(state, person_texts, after_reading=AFTER_READING)
     tools = make_tools(turn, extra=repositories.tools())
 
     def before_model_call(event):

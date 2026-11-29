@@ -469,12 +469,12 @@ def test_two_messages_from_a_person_are_joined_and_none_is_lost():
 def test_the_repository_tools_are_offered_and_only_its_name_and_a_count_are_logged(
     model, context, records, remembered, monkeypatch
 ):
-    import github
+    from common.github import reading as github
     from test_github import FakeGitHub
 
     hub = FakeGitHub()
     monkeypatch.setattr(github, "fetch", hub)
-    monkeypatch.setattr(github.Repositories.__init__, "__defaults__", (hub, None))
+    monkeypatch.setattr(github.Repositories.__init__, "__defaults__", (hub, None, github.AFTER_READING))
 
     say(model,
         [("list_repository_files", {"repository": "url-shortener"})],
@@ -493,11 +493,11 @@ def test_the_repository_tools_are_offered_and_only_its_name_and_a_count_are_logg
 
 
 def test_a_repository_named_only_by_the_model_is_not_read(model, context, remembered, monkeypatch):
-    import github
+    from common.github import reading as github
     from test_github import FakeGitHub
 
     hub = FakeGitHub()
-    monkeypatch.setattr(github.Repositories.__init__, "__defaults__", (hub, None))
+    monkeypatch.setattr(github.Repositories.__init__, "__defaults__", (hub, None, github.AFTER_READING))
 
     say(model, [("list_repository_files", {"repository": "url-shortener"})], "I could not read it.")
     main.invoke({"prompt": "can you look at our code?", "speakerName": "Ana Souza"}, context)
