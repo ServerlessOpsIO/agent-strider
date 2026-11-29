@@ -32,12 +32,12 @@ Expected: every test passes, including those of features 001 to 008 (SC-014).
 Follow `docs/handbook/11-publishing-to-github.md` and nothing else. Note anything it left
 out. In outline:
 
-1. Create the app in `ServerlessOpsIO` with three permissions and no others: Contents, read
-   and write; Pull requests, read and write; Metadata, read. No webhook.
+1. `pipenv run github-app create`, and choose **Create GitHub App** on GitHub. Check on the
+   app's page that it has three permissions and no others (Contents, read and write; Pull
+   requests, read and write; Metadata, read) and no webhook (`research.md`, O9).
 2. Install it only on the repositories a threat model belongs in.
-3. Make a key. Store it, base64-encoded, as the GitHub secret `X_GITHUB_APP_PRIVATE_KEY_B64` of
-   this repository. Store the app's client ID as the repository variable
-   `X_GITHUB_APP_CLIENT_ID`.
+3. Check that the secret `X_GITHUB_APP_PRIVATE_KEY_B64` and the variable
+   `X_GITHUB_APP_CLIENT_ID` exist: `gh secret list` and `gh variable list`.
 4. Merge and let the **Main** workflow deploy.
 
 Expected: the stack has a secret for the key, and the deployment's log shows the key only

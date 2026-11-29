@@ -51,8 +51,46 @@ participant gave one, a path. It writes no title, description, commit message or
 
 ## Setting it up
 
-You need to be an owner of the GitHub organisation, and able to set secrets on this
-repository.
+You need to be an owner of the GitHub organisation, able to set secrets and variables on
+this repository, and signed in to the `gh` command.
+
+### The quick way: one command and one click
+
+```bash
+pipenv run github-app create
+```
+
+GitHub will not create an app without a person agreeing in a browser, so this is run by
+hand, once. It does the rest:
+
+1. It opens a page on your own computer that sends `github/manifest.json` to GitHub. The
+   manifest holds the app's name, its three permissions and that it has no webhook.
+2. On GitHub, check the name and the permissions and choose **Create GitHub App**. The
+   name must be one nobody else on GitHub has taken; change it there if GitHub says so.
+3. GitHub sends your browser back to the page on your computer, and the command takes the
+   app's client ID and its first private key from GitHub.
+4. It stores the key, base64-encoded, as the secret `X_GITHUB_APP_PRIVATE_KEY_B64`, and
+   the client ID as the variable `X_GITHUB_APP_CLIENT_ID`, with `gh`.
+
+**The key is never written to a file and never printed.** It is in the command's memory
+for the seconds between GitHub giving it and `gh` storing it. The app's client secret and
+webhook secret, which STRIDEr does not use, are thrown away.
+
+Two things are then left, and the command prints both: **install the app on chosen
+repositories only** (step 2 below, which says why), and **run Main** (step 5).
+
+If the key cannot be stored, the command says so and throws it away: delete that key on
+the app's page and follow step 4 below. If `X_GITHUB_APP_CLIENT_ID` is already set, the
+command stops, because an app seems to exist; `--replace` makes another anyway.
+
+To change what the app asks for, change `github/manifest.json`. That affects only an app
+created afterwards: an existing app's permissions are changed on its settings page. A unit
+test keeps the manifest's permissions equal to the ones the agent asks for in its token.
+
+### By hand
+
+The same result, step by step. Use this if the command cannot be used, and for the parts
+it leaves to you.
 
 ### 1. Create the app
 

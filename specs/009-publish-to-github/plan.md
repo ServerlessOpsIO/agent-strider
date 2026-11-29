@@ -143,6 +143,8 @@ Given while the checklist and the analysis were walked through. Each is in `spec
    and **feature 008 has been accepted first**. What rests on the model's judgement is not
    tested and is seen in use. This replaced an earlier answer, under which a trial against
    a public repository blocked acceptance.
+7. **The app is created from a manifest**, with one command and one click, as the Slack
+   app is (`research.md`, Decision 12).
 
 ## Project Structure
 
@@ -182,6 +184,8 @@ src/agent/
     └── references/model.md      # Changed: the offer, after the finish
 
 scripts/play_session.py          # Not changed (see "Owner's answers", 5)
+scripts/github_app_setup.py      # New: creates the app from github/manifest.json
+github/manifest.json             # New: the app's name, permissions and no webhook
 data/sessions/stride-fixed-session.yaml   # Changed: the turns that publish, used only
                                           #   when a repository is given
 

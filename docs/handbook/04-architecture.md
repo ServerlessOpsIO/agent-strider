@@ -63,6 +63,7 @@ tests/unit/           # Unit tests; never packaged
 data/sessions/        # The fixed threat modelling session
 scripts/invoke.py     # Ask a deployed agent one question
 scripts/play_session.py  # Play the fixed session against a deployed agent and check it
+scripts/github_app_setup.py  # Create STRIDEr's GitHub App from github/manifest.json
 template.yaml         # Runtime, execution role, memory; the Slack receiving service
 cfn-parameters.json   # Deployment parameters
 cfn-tags.json         # Resource tags

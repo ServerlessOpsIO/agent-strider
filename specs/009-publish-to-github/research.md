@@ -249,6 +249,24 @@ be tried and what happens if it turns out wrong.
   request with `gh`; that was built and then removed. The open items below are therefore
   first seen on the first real publication.
 
+### Decision 12: creating the app from a manifest
+
+- **Decision** (the owner's, 2026-11-29): `pipenv run github-app create` creates the app by
+  GitHub's manifest flow, as the Slack app is made from its manifest. The manifest is
+  `github/manifest.json`. The command serves a page on `127.0.0.1` that posts the manifest
+  to `https://github.com/organizations/{org}/settings/apps/new?state=…`; the owner chooses
+  **Create GitHub App**; GitHub sends the browser back with a `code`; the command exchanges
+  it with `POST /app-manifests/{code}/conversions`, which needs no credential, and stores
+  the client ID and the key with `gh`. Installing the app stays a step by hand.
+- **Documented** (docs.github.com, "Registering a GitHub App from a manifest", and the REST
+  reference, read 2026-11-29): the two addresses; the form field `manifest`; `state`,
+  echoed back; the manifest's fields; the one hour allowed; the exchange call and that its
+  answer holds `client_id`, `client_secret`, `webhook_secret` and `pem`.
+- **Why not a workflow**, as for Slack: there is no call that creates an app without a
+  person in a browser, so it cannot run unattended.
+- **The key** is never written to a file or printed. `client_secret` and `webhook_secret`
+  are not kept.
+
 ## Things the owner should know
 
 - **A pull request from STRIDEr starts the target repository's workflows** (P3), and they
@@ -274,3 +292,4 @@ be tried and what happens if it turns out wrong.
 | O6 | That commits made this way are shown as Verified (G8), which Decision 4 relies on. | The first real pull request. | Judge a branch by rule 1 of Decision 4 only, and treat a branch with no pull request as not STRIDEr's. |
 | O7 | Whether the configured model makes the offer and calls the two tools in order. | The first real session that ends with publishing set up. | The rules are kept by code either way. The model's part is the wording and the reading of a yes. |
 | O8 | That GitHub accepts a repository's name in any case when a token is narrowed to it (G5). The name is sent as the participant gave it, before GitHub's own spelling is known. Found while implementing, 2026-11-29. | The first publication asked for with a name in another case, such as `bill-gn` for `Bill-GN`. | STRIDEr says it may not write to that repository. Ask with the name as GitHub spells it. If this happens, the fix is to ask for the token by the repository's ID. |
+| O9 | That the manifest flow accepts a `redirect_url` on `127.0.0.1`, and that `hook_attributes` with `active: false` leaves the app with no webhook (Decision 12). Neither is stated in the documentation. | The first run of `pipenv run github-app create`. | Create the app by hand, as the handbook also describes. Nothing is half-made: the command stores nothing until GitHub has handed the app over. |
