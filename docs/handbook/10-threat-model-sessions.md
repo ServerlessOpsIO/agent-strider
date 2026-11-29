@@ -133,7 +133,7 @@ The full design is in `specs/008-threat-model-session/data-model.md` and `contra
 
 ## Reading a repository
 
-`src/agent/github.py`. Every limit is in code.
+`src/common/common/github/reading.py`. Every limit is in code.
 
 - Only public repositories of the organisation in the `GitHubOrg` setting. No tool takes
   an owner or a web address.
@@ -235,7 +235,7 @@ Item 4 is the one that blocks acceptance on any model.
 | Messages the model is shown | The last 40 | Strands default |
 | Tools offered at once | 18 at most; 20 after a finished session where publishing is set up | `src/agent/session/tools.py` |
 | Hints | One for each element in each stage | `src/agent/session/record.py` |
-| Repository files | 30,000 characters each; 8 for a reply; 30 in a session | `src/agent/github.py` |
-| Repository paths listed | 2,000 | `src/agent/github.py` |
+| Repository files | 30,000 characters each; 8 for a reply; 30 in a session | `src/common/common/github/reading.py` |
+| Repository paths listed | 2,000 | `src/common/common/github/reading.py` |
 | A person's name | 80 characters | `src/common/common/slack/api.py`, `src/agent/main.py` |
 | People named in one message | 10, besides the writer | `src/common/common/slack/text.py` |

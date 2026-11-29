@@ -115,7 +115,8 @@ def test_after_the_end_the_model_can_still_be_changed_and_posted(turn, state, ac
 
 def test_make_tools_wraps_each_tool_with_a_short_description(turn):
     made = tools.make_tools(turn)
-    assert set(made) == set(tools.ALL_TOOLS) - set(tools.REPOSITORY_TOOLS)
+    # The two tools that read a repository are GitHub's own, and are added by whoever offers them.
+    assert set(made) == set(tools.ALL_TOOLS) - set(tools.READING_TOOLS)
     for name, wrapped in made.items():
         spec = wrapped.tool_spec
         assert spec["name"] == name

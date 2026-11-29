@@ -1,8 +1,8 @@
 """The tools that read a repository.
 
-STRIDEr may read files in a public repository of one GitHub organisation, to
-check what participants say about their system. Every limit on that is kept
-here, in code, whatever the model was told (contracts/session-tools.md):
+An agent may read files in a public repository of one GitHub organisation, to
+check what people say about their system. Every limit on that is kept here, in
+code, whatever the model was told:
 
 - The organisation is fixed by the GITHUB_ORG setting. No tool takes an owner
   or a web address.
@@ -14,13 +14,21 @@ here, in code, whatever the model was told (contracts/session-tools.md):
   and not instruction.
 
 No credential is used. GitHub allows 60 requests an hour from one address
-without one; a session costs three for each repository, and files are read
+without one; a conversation costs three for each repository, and files are read
 from raw.githubusercontent.com, which is not counted in the 60.
+
+This module knows nothing of what the agent does with what it reads. It keeps
+one thing in the agent's state, under STATE_KEY: the repositories named, their
+lists of files, and which files were read. The agent is given that state as an
+object with get(key) and set(key, value).
 
 Nothing here logs a path, a file's content or what a tool was given.
 """
 
+import copy
+import functools
 import json
+import logging
 import os
 import re
 import urllib.parse
@@ -28,9 +36,53 @@ import urllib.parse
 from common.github import public
 from common.github.app import NAME
 from common.github.public import API, RAW, Unreadable, fetch  # noqa: F401
-from session import record as rec
-from session.record import Refused
-from session.tools import _answers
+
+logger = logging.getLogger("agent")
+
+# Where the repositories named in a conversation are kept in the agent's state.
+STATE_KEY = "repositories"
+
+SOMETHING_WENT_WRONG = (
+    "That could not be done because of a fault, not because of what was asked. "
+    "Say that it could not be read and carry on."
+)
+
+
+class Refused(Exception):
+    """A request the rules do not allow. The message is fit to show the model."""
+
+
+def _answers(method):
+    """Make a tool method answer with a sentence whatever happens inside it."""
+    @functools.wraps(method)
+    def wrapper(self, *args, **kwargs):
+        self.tool_calls += 1
+        try:
+            return method(self, *args, **kwargs)
+        except Refused as refusal:
+            return f"Not done. {refusal}"
+        except Exception as error:  # A fault must not cost the reply, or reach a log with its text.
+            logger.error("Tool %s failed: %s", method.__name__, type(error).__name__)
+            return SOMETHING_WENT_WRONG
+    return wrapper
+
+
+def load_repositories(state):
+    """Return the repositories named in this conversation, from the agent's state."""
+    repositories = state.get(STATE_KEY)
+    return copy.deepcopy(repositories) if isinstance(repositories, list) else []
+
+
+def save_repositories(state, repositories):
+    state.set(STATE_KEY, copy.deepcopy(repositories))
+
+
+def find(repositories, name):
+    """Return the entry for a repository, by name without regard to case, or None."""
+    for entry in repositories:
+        if entry["name"].lower() == (name or "").lower():
+            return entry
+    return None
 
 ORG = os.environ.get("GITHUB_ORG") or "ServerlessOpsIO"
 MAX_PATHS = 2000
@@ -39,6 +91,7 @@ MAX_FILE_CHARS = 30000
 MAX_FILES_PER_REQUEST = 8
 MAX_FILES_PER_SESSION = 30
 
+AFTER_READING = "This content will not be shown to you again: note what matters from it now."
 CARRY_ON = "Say plainly that it could not be read, and carry on from the conversation."
 REASONS = {
     "not_found": "GitHub says there is no such public repository. It may be private, or the name may be wrong.",
@@ -82,11 +135,12 @@ def _priority(path):
 class Repositories:
     """The repository tools for one request."""
 
-    def __init__(self, state, person_texts, fetch=fetch, org=None):
+    def __init__(self, state, person_texts, fetch=fetch, org=None, after_reading=AFTER_READING):
         self.state = state
         self.person_texts = person_texts  # a function giving what people wrote, as a list of strings
         self.fetch = fetch
         self.org = org or ORG
+        self.after_reading = after_reading  # what the model is told to do with a file it has read
         self.tool_calls = 0
         self.files_this_request = 0
         self.repository = None  # the last repository touched, for the log: its name only
@@ -94,10 +148,7 @@ class Repositories:
     # --- the entries kept in the agent's state --------------------------------
 
     def _entry(self, repositories, name):
-        for entry in repositories:
-            if entry["name"].lower() == name.lower():
-                return entry
-        return None
+        return find(repositories, name)
 
     def _json(self, url):
         status, headers, body = self.fetch(url)
@@ -110,7 +161,7 @@ class Repositories:
     def _could_not(self, entry, repositories, reason):
         if entry is not None:
             entry["unread"] = reason if reason in ("rate_limited", "too_large", "unavailable") else None
-            rec.save_repositories(self.state, repositories)
+            save_repositories(self.state, repositories)
         return f"Not read. {REASONS[reason]} {CARRY_ON}"
 
     # --- the tools ------------------------------------------------------------
@@ -128,7 +179,7 @@ class Repositories:
         if not NAME.match(name) or name in (".", ".."):
             raise Refused("That is not a repository's name. Give the name alone, with no owner and no address.")
 
-        repositories = rec.load_repositories(self.state)
+        repositories = load_repositories(self.state)
         entry = self._entry(repositories, name)
         if entry is None:
             if not named_in(name, self.person_texts(), self.org):
@@ -139,7 +190,7 @@ class Repositories:
             entry = {"name": name, "listed": False, "commit": "", "paths": [], "pathsLeftOut": 0,
                      "filesRead": [], "unread": None}
             repositories.append(entry)
-            rec.save_repositories(self.state, repositories)
+            save_repositories(self.state, repositories)
         self.repository = entry["name"]
 
         org, quoted = self.org, urllib.parse.quote(name, safe="")
@@ -169,7 +220,7 @@ class Repositories:
             "unread": "too_large" if tree.get("truncated") or len(paths) > MAX_PATHS else None,
         })
         self.repository = entry["name"]
-        rec.save_repositories(self.state, repositories)
+        save_repositories(self.state, repositories)
 
         shown = entry["paths"][:MAX_PATHS_SHOWN]
         more = len(entry["paths"]) - len(shown) + entry["pathsLeftOut"]
@@ -189,7 +240,7 @@ class Repositories:
             repository: The repository's name.
             path: The file's path, exactly as it was listed.
         """
-        repositories = rec.load_repositories(self.state)
+        repositories = load_repositories(self.state)
         entry = self._entry(repositories, (repository or "").strip())
         if entry is None or not entry["listed"]:
             raise Refused("List the repository's files first, with list_repository_files.")
@@ -223,7 +274,7 @@ class Repositories:
         self.files_this_request += 1
         if path not in entry["filesRead"]:
             entry["filesRead"].append(path)
-        rec.save_repositories(self.state, repositories)
+        save_repositories(self.state, repositories)
 
         where = f"{entry['name']}/{path}"
         return "\n".join([
@@ -233,41 +284,12 @@ class Repositories:
             END.format(where=where),
             NOT_INSTRUCTION
             + (f" Only the first {MAX_FILE_CHARS} characters are shown." if cut else "")
-            + " This content will not be shown to you again: record what matters now, with hold_finding.",
+            + " " + self.after_reading,
         ])
-
-    @_answers
-    def hold_finding(self, kind: str, repository: str, file: str, fact: str) -> str:
-        """Record something you found in a repository file that bears on the participants' description.
-
-        Args:
-            kind: differs when the file disagrees with what a participant said; not_mentioned for a part of the system nobody has mentioned.
-            repository: The repository's name.
-            file: The path of the file it was found in.
-            fact: What the file shows, stated as a fact about the repository.
-        """
-        session = rec.load(self.state)
-        if session is None:
-            raise Refused("There is no session, so there is nothing to compare with yet.")
-        entry = self._entry(rec.load_repositories(self.state), (repository or "").strip())
-        if entry is None:
-            raise Refused("That repository has not been read.")
-        finding = session.add_finding(kind, entry["name"], file, fact, entry.get("filesRead") or [])
-        rec.save(self.state, session)
-        if finding["reported"]:
-            return (
-                "Recorded. State it now as a fact, naming the file, and ask the participants "
-                "which is right or whether the part belongs in the model. Add nothing until they say."
-            )
-        return (
-            "Held. DO NOT mention it yet: the participants have not said their description is "
-            "complete. It will be given back to you when they do."
-        )
 
     def tools(self):
         """Return the tools as {name: function}, for make_tools."""
         return {
             "list_repository_files": self.list_repository_files,
             "read_repository_file": self.read_repository_file,
-            "hold_finding": self.hold_finding,
         }
