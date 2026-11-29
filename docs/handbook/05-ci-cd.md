@@ -7,9 +7,18 @@
 | `.github/workflows/main.yml` (`Main`) | Push to `main` | `workflow_dispatch` |
 | `.github/workflows/branch.yml` (`Branches`) | Push to any branch except `main` | `workflow_dispatch` |
 | `.github/workflows/slack-app.yml` (`Slack app`) | Push to any branch that changes a Slack file; once a day | `workflow_dispatch` with an action |
+| `.github/workflows/techdocs-docs.yml` (`Techdocs - Docs`) | Push to any branch that changes `docs/**`, `mkdocs.yml` or the workflow | `workflow_dispatch` |
+| `.github/workflows/techdocs-specs.yml` (`Techdocs - Specs`) | Push to any branch that changes `specs/**` or the workflow | `workflow_dispatch` |
 
-Pushes that change only `specs/**` or `docs/**` do not run `Main` or `Branches`. There is no
-`pull_request` trigger.
+Pushes that change only `specs/**` or `docs/**` do not run `Main` or `Branches`: both have
+`paths-ignore` for the two folders. Such a push runs the TechDocs workflow for the folder it
+changed. There is no `pull_request` trigger.
+
+The two TechDocs workflows build a site with MkDocs and publish it to the bucket named by the
+`TECHDOCS_BUCKET` variable, under the entity named in the catalog file: the root
+`catalog-info.yaml` for `docs/`, and each spec folder's own for a spec. They publish from
+whichever branch was pushed, so a branch's version of a page replaces `main`'s until `main`
+is next built.
 
 ## Jobs
 
