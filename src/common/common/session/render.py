@@ -9,7 +9,7 @@ Nothing in this module logs. The documents hold what people said and their names
 
 import re
 
-from session.record import ABANDONED, CATEGORIES, FINISHED, SEVERITIES
+from common.session.record import ABANDONED, CATEGORIES, FINISHED, SEVERITIES
 
 EMPTY = "—"
 CHANGED = "†"

@@ -17,8 +17,8 @@ from strands.tools.executors import SequentialToolExecutor
 import main
 import prompt as prompts
 from fake_model import FakeModel
-from session import record as rec
-from session.summary import END_WARNING
+from common.session import record as rec
+from common.session.summary import END_WARNING
 
 SESSION_ID = "session-0123456789-0123456789-0123456789"
 
@@ -511,7 +511,7 @@ def test_a_repository_named_only_by_the_model_is_not_read(model, context, rememb
 
 from common.github import app as github_app  # noqa: E402
 from fake_github import ERROR_TEXT, Clock, FakeGitHub, app_for, key_pem  # noqa: E402
-from session.summary import NOT_SET_UP  # noqa: E402
+from common.session.summary import NOT_SET_UP  # noqa: E402
 
 PUBLISH = {"request_publication", "resolve_publication"}
 PULL = "https://github.com/ServerlessOpsIO/billing/pull/1"

@@ -5,9 +5,9 @@ import logging
 
 import pytest
 
-from session import record as rec
-from session import tools
-from session.tools import Turn
+from common.session import record as rec
+from common.session import tools
+from common.session.tools import Turn
 
 
 class FakeState:
@@ -426,9 +426,9 @@ def test_asking_for_the_model_twice_gives_the_current_state_each_time(modelled, 
 
 # --- publishing (specs/009-publish-to-github/contracts/publishing-tools.md) ----
 
-import publish  # noqa: E402
+from common.session import publish  # noqa: E402
 from fake_github import ERROR_TEXT, Clock, FakeGitHub, app_for  # noqa: E402
-from session import render  # noqa: E402
+from common.session import render  # noqa: E402
 
 PATH = "docs/threat-models/index.md"
 URL = "https://github.com/ServerlessOpsIO/{}/pull/{}"

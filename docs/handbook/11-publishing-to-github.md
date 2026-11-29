@@ -26,8 +26,8 @@ publishing is not set up when asked.
   a commit to it. Another path in the same repository is refused until that pull request
   is merged or closed.
 
-These rules are kept by code, in `src/common/common/github/pulls.py`, `src/agent/publish.py`
-and `src/agent/session/tools.py`,
+These rules are kept by code, in `src/common/common/github/pulls.py`, `src/common/common/session/publish.py`
+and `src/common/common/session/tools.py`,
 whatever the model was told. The model supplies a repository's name and, when a
 participant gave one, a path. It writes no title, description, commit message or file.
 
@@ -238,4 +238,4 @@ looked at on the first real publication:
 | Between two writes | 1 second, never in parallel | `src/common/common/github/app.py` |
 | A path | 200 characters, ending `.md`, not under `.github` or `.git` | `src/common/common/github/pulls.py` |
 | Open pull requests from STRIDEr in one repository | 1 | The branch has one name |
-| The system's name in a title and a commit message | 60 characters | `src/agent/publish.py` |
+| The system's name in a title and a commit message | 60 characters | `src/common/common/session/publish.py` |

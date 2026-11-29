@@ -34,8 +34,8 @@ from strands.tools.executors import SequentialToolExecutor
 from common.github import app as github_app
 import prompt as prompts
 from common.github.reading import ORG, Repositories
-from session import record as rec
-from session.tools import AFTER_READING, CHANNEL_THREAD, DIRECT_MESSAGE, Turn, make_tools, tools_for
+from common.session import record as rec
+from common.session.tools import AFTER_READING, CHANNEL_THREAD, DIRECT_MESSAGE, Turn, make_tools, tools_for
 
 
 def _require_env(name):

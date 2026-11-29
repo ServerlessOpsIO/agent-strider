@@ -4,8 +4,8 @@ import json
 
 import pytest
 
-from session import record as rec
-from session.record import Record, Refused
+from common.session import record as rec
+from common.session.record import Record, Refused
 
 
 class FakeState:

@@ -15,9 +15,9 @@ import re
 from common.github import pulls
 from common.github.app import Failed  # noqa: F401  (re-exported for callers)
 from common.github.pulls import ADDED, OPENED, UNCHANGED, repository_name  # noqa: F401
-from session import render
-from session.record import DECISIONS, SEVERITIES
-from session.render import STAGE_TITLES
+from common.session import render
+from common.session.record import DECISIONS, SEVERITIES
+from common.session.render import STAGE_TITLES
 
 BRANCH = "docs/threat-model"
 DEFAULT_PATH = "docs/threat-models/index.md"

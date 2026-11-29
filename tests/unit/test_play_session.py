@@ -3,8 +3,8 @@
 import pytest
 
 import play_session as play
-from session import render
-from session.record import Record
+from common.session import render
+from common.session.record import Record
 
 
 def record():

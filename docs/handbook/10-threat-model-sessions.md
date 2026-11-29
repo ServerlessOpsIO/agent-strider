@@ -104,8 +104,8 @@ model's memory. The agent keeps a **session record**: structured data holding th
 the elements, the threats, their ratings, the decisions and STRIDEr's notes. It is kept in
 the agent's state, in AgentCore Memory, with the conversation.
 
-The model changes the record only by calling tools (`src/agent/session/tools.py`, 27 in
-all, two of them for [publishing](11-publishing-to-github.md)). Code in `src/agent/session/record.py` keeps the rules that can be counted, whatever
+The model changes the record only by calling tools (`src/common/common/session/tools.py`, 27 in
+all, two of them for [publishing](11-publishing-to-github.md)). Code in `src/common/common/session/record.py` keeps the rules that can be counted, whatever
 the model was told:
 
 | Rule | Kept by |
@@ -125,7 +125,7 @@ The model is offered only the tools of the current stage, at most 18 at once.
 **What code cannot check** is whether what the model recorded is what a person said, and
 whether its own words name a threat. That is what the transcript checklist is for.
 
-The written model and the notes are laid out by `src/agent/session/render.py` from the
+The written model and the notes are laid out by `src/common/common/session/render.py` from the
 record. The model that drives STRIDEr writes neither, so their form is always the same
 and their length cannot make a reply too slow.
 
@@ -233,8 +233,8 @@ Item 4 is the one that blocks acceptance on any model.
 | A session in a channel thread | 7 days from the thread's first message | `MemoryEventExpiryDays` |
 | A session in a direct message | 7 days from its last change | `MemoryEventExpiryDays` |
 | Messages the model is shown | The last 40 | Strands default |
-| Tools offered at once | 18 at most; 20 after a finished session where publishing is set up | `src/agent/session/tools.py` |
-| Hints | One for each element in each stage | `src/agent/session/record.py` |
+| Tools offered at once | 18 at most; 20 after a finished session where publishing is set up | `src/common/common/session/tools.py` |
+| Hints | One for each element in each stage | `src/common/common/session/record.py` |
 | Repository files | 30,000 characters each; 8 for a reply; 30 in a session | `src/common/common/github/reading.py` |
 | Repository paths listed | 2,000 | `src/common/common/github/reading.py` |
 | A person's name | 80 characters | `src/common/common/slack/api.py`, `src/agent/main.py` |

@@ -8,6 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 GITHUB = ROOT / "src" / "common" / "common" / "github"
 AGENT = ROOT / "src" / "agent"
+SESSION = ROOT / "src" / "common" / "common" / "session"
 
 # In the image already: the standard library, and what Pipfile's [packages] bring.
 IN_THE_IMAGE = {"jwt", "boto3"}
@@ -40,12 +41,36 @@ def test_the_github_code_needs_nothing_the_image_lacks():
             assert allowed, f"{path.name} imports {name}"
 
 
+def test_the_session_code_needs_nothing_the_image_lacks():
+    """It may also import the agent framework, which the image has, and the GitHub code."""
+    for path in SESSION.glob("*.py"):
+        for name in imports(path):
+            top = name.split(".")[0]
+            allowed = (top in sys.stdlib_module_names or top == "strands"
+                       or name.startswith(("common.github", "common.session")))
+            assert allowed, f"{path.name} imports {name}"
+
+
+def test_the_github_code_does_not_depend_on_sessions():
+    """So that an agent can have either without the other."""
+    for path in GITHUB.glob("*.py"):
+        assert not any(name.startswith("common.session") for name in imports(path)), path.name
+
+
 def test_the_agent_uses_nothing_else_of_the_common_package():
     """The rest of it is for the Slack functions, and what it imports is not in the image."""
     for path in AGENT.rglob("*.py"):
         for name in imports(path):
             if name.split(".")[0] == "common":
-                assert name.startswith("common.github"), f"{path.name} imports {name}"
+                assert name.startswith(("common.github", "common.session")), f"{path.name} imports {name}"
+
+
+def test_nothing_in_the_common_package_depends_on_the_agent():
+    """Common code is used by the agent, never the other way about."""
+    agent_modules = {path.stem for path in AGENT.glob("*.py")}
+    for path in (ROOT / "src" / "common" / "common").rglob("*.py"):
+        for name in imports(path):
+            assert name.split(".")[0] not in agent_modules, f"{path.name} imports {name}"
 
 
 def test_the_two_packages_the_image_needs_are_declared():
