@@ -509,7 +509,7 @@ def test_a_repository_named_only_by_the_model_is_not_read(model, context, rememb
 
 # --- publishing to GitHub (specs/009-publish-to-github) -----------------------
 
-import github_app  # noqa: E402
+from common.github import app as github_app  # noqa: E402
 from fake_github import ERROR_TEXT, Clock, FakeGitHub, app_for, key_pem  # noqa: E402
 from session.summary import NOT_SET_UP  # noqa: E402
 

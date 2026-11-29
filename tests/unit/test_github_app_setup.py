@@ -9,7 +9,7 @@ from types import SimpleNamespace
 
 import pytest
 
-import github_app
+from common.github import app as github_app
 import github_app_setup as setup
 
 PEM = "-----BEGIN RSA PRIVATE KEY-----\nKEY-LINE-ONE\nKEY-LINE-TWO\n-----END RSA PRIVATE KEY-----\n"

@@ -7,9 +7,9 @@ import jwt
 import pytest
 from cryptography.hazmat.primitives import serialization
 
-import github_app
+from common.github import app as github_app
 from fake_github import ERROR_TEXT, Clock, FakeGitHub, FakeSecrets, app_for, key_pem
-from github_app import Failed
+from common.github.app import Failed
 
 
 @pytest.fixture
