@@ -59,6 +59,7 @@ SCOPE_KINDS = ("included", "excluded", "assumption")
 NOTE_KINDS = ("not_raised", "questioned_kept")
 FINDING_KINDS = ("differs", "not_mentioned")
 CHANGES = ("skip_stage", "finish", "abandon")
+PUBLICATION_REASONS = ("group", "public", "other_session", "other_system", "closed_before")
 
 # The keys of the agent's state (data-model.md, "What the agent keeps in its state").
 KEY_SESSION = "session"
@@ -116,6 +117,8 @@ class Record:
             "endWarned": False,
             "replaceWarnedOnTurn": None,
             "counters": {},
+            "publications": [],
+            "pendingPublication": None,
         }
         for name in _LISTS:
             data[name] = []
@@ -145,7 +148,13 @@ class Record:
             raise ValueError("turn or counters")
         if not isinstance(data.get("system"), str) or not isinstance(data.get("skill"), str):
             raise ValueError("system or skill")
-        return cls(copy.deepcopy(data))
+        data = copy.deepcopy(data)
+        # A record written before publishing existed has neither of these.
+        if not isinstance(data.get("publications"), list):
+            data["publications"] = []
+        if not isinstance(data.get("pendingPublication"), dict):
+            data["pendingPublication"] = None
+        return cls(data)
 
     def to_dict(self):
         return copy.deepcopy(self.data)
@@ -586,6 +595,47 @@ class Record:
             self.data["status"] = ABANDONED
         self.data["notesPostedOnTurn"] = self.data["turn"]
         return action
+
+    # --- publications (specs/009-publish-to-github/data-model.md) -----------------
+
+    @property
+    def finished(self):
+        return self.data["status"] == FINISHED
+
+    def publication(self, repository, path):
+        """Return this session's publication to a repository and path, or None."""
+        for publication in self.data["publications"]:
+            if publication["repository"].lower() == repository.lower() and publication["path"] == path:
+                return publication
+        return None
+
+    def set_publication(self, repository, path, branch, number, url, public, warned_names):
+        """Record a publication, in place of any earlier one to the same repository and path."""
+        self.data["publications"] = [
+            p for p in self.data["publications"]
+            if not (p["repository"].lower() == repository.lower() and p["path"] == path)
+        ]
+        publication = {
+            "repository": repository, "path": path, "branch": branch, "number": number,
+            "url": url, "public": bool(public), "warnedNames": list(warned_names),
+            "publishedOnTurn": self.data["turn"],
+        }
+        self.data["publications"].append(publication)
+        return publication
+
+    def set_pending_publication(self, repository, path, public, reasons, new_names=(), existing=None):
+        """Record a request to publish that has been announced. It replaces any other."""
+        for reason in reasons:
+            _one_of(reason, PUBLICATION_REASONS, "The reason")
+        self.data["pendingPublication"] = {
+            "repository": repository, "path": path, "announcedOnTurn": self.data["turn"],
+            "public": bool(public), "reasons": list(reasons), "newNames": list(new_names),
+            "existing": existing or None,
+        }
+        return self.data["pendingPublication"]
+
+    def drop_pending_publication(self):
+        self.data["pendingPublication"] = None
 
     def unfinished_stages(self):
         """Return (stage, status) for every stage that is not complete."""

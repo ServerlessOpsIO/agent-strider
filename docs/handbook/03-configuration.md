@@ -48,6 +48,8 @@ was set on this repository when it was created.
 | `DnsZoneId` | `/org/dns/ZoneId` | Name of the Parameter Store parameter holding the hosted zone's ID |
 | `SlackSigningSecret` | `SLACK_SIGNING_SECRET` secret | The Slack signing secret. Hidden; kept in Secrets Manager by the stack. |
 | `SlackBotToken` | `SLACK_BOT_TOKEN` secret | The Slack bot token. Hidden; kept in Secrets Manager by the stack. |
+| `GitHubAppClientId` | `""` until the app exists | The client ID of STRIDEr's GitHub App. Not a secret. Empty turns publishing off. |
+| `GitHubAppPrivateKey` | `STRIDER_APP_PRIVATE_KEY` secret | The app's private key, base64 on one line. Hidden; kept in Secrets Manager by the stack. Unset turns publishing off. |
 
 These parameters have defaults in `template.yaml`. Add them to `cfn-parameters.json` to
 override one:
@@ -80,7 +82,9 @@ configured model does not accept makes requests fail until it is corrected.
 ## Environment variables
 
 The runtime passes these to the agent: `MODEL_ID`, `REASONING_EFFORT`, `MAX_PROMPT_CHARS`,
-`LOG_LEVEL` and `MEMORY_ID`. Add more under `EnvironmentVariables` in `template.yaml`.
+`LOG_LEVEL`, `MEMORY_ID` and `GITHUB_ORG`. Where publishing is set up it also passes
+`GITHUB_APP_CLIENT_ID` and `GITHUB_APP_KEY_SECRET_ARN`; where it is not, both are absent
+and the agent offers no publishing. Add more under `EnvironmentVariables` in `template.yaml`.
 
 `MODEL_ID` is required. The agent has no fallback model and does not start without it.
 `REASONING_EFFORT` is optional; without it the model uses its own default.
@@ -102,6 +106,19 @@ at deployment; nothing is created by hand in AWS.
 
 To replace one, change the GitHub secret and run **Main** again. See
 [Replacing a secret](09-slack-messaging.md#replacing-a-secret).
+
+## The GitHub App's key in AWS
+
+STRIDEr publishes to GitHub as an app of its own. Its private key travels as the Slack
+secrets do, and is made only when both `GitHubAppClientId` and `GitHubAppPrivateKey` are
+given.
+
+| Secret in the stack | From the GitHub secret | Read by | Used for |
+| --- | --- | --- | --- |
+| `GitHubAppKeyStore` | `STRIDER_APP_PRIVATE_KEY` | The agent | Proving to GitHub that it is the app |
+
+Creating the app, storing the key and replacing it are in
+[Publishing to GitHub](11-publishing-to-github.md).
 
 ## Slack app values
 

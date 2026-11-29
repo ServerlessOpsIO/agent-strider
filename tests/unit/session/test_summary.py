@@ -116,3 +116,49 @@ def test_repositories_and_the_end_of_the_thread(session):
     assert "stops being answered at 2026-11-28T14:00:01Z" in text
     assert summary.END_WARNING in text
     assert summary.END_WARNING not in summary.summarise(session, repositories, "2026-11-28T14:00:01Z")
+
+
+# --- publishing (specs/009-publish-to-github) ---------------------------------
+
+
+def finished_session():
+    s = Record.start("stride-threat-model", "Login service", "Ana Souza", "2026-11-21")
+    s.request_change("finish")
+    s.next_turn()
+    s.resolve_change(True)
+    return s
+
+
+def test_nothing_is_said_about_publishing_when_the_caller_does_not_say(session):
+    assert "ublish" not in summary.summarise(finished_session())
+    assert "ublish" not in summary.summarise(session, publishing=False)
+    assert "ublish" not in summary.summarise(session, publishing=True)
+
+
+def test_a_finished_session_is_told_when_publishing_is_not_set_up():
+    text = summary.summarise(finished_session(), publishing=False)
+    assert summary.NOT_SET_UP in text
+    assert "Do not offer it" in text and "the owner can turn it on" in text
+    assert summary.NOT_SET_UP not in summary.summarise(finished_session(), publishing=True)
+
+
+def test_an_abandoned_session_is_told_it_is_not_published():
+    s = Record.start("stride-threat-model", "Login service", "Ana Souza", "2026-11-21")
+    s.request_change("abandon")
+    s.next_turn()
+    s.resolve_change(True)
+    assert summary.ABANDONED_NOT_PUBLISHED in summary.summarise(s, publishing=True)
+    assert "ublish" not in summary.summarise(s, publishing=False)
+
+
+def test_publications_and_a_pending_one_are_shown():
+    s = finished_session()
+    s.set_publication("billing", "docs/threat-models/index.md", "docs/threat-model", 4,
+                      "https://github.com/ServerlessOpsIO/billing/pull/4", False, [])
+    s.set_pending_publication("open", "docs/threat-models/index.md", True, ["group", "public"])
+    text = summary.summarise(s, publishing=True)
+    assert "Published to GitHub:" in text
+    assert "billing at docs/threat-models/index.md: https://github.com/ServerlessOpsIO/billing/pull/4" in text
+    assert ("A publication to open at docs/threat-models/index.md is waiting on: the announcement, "
+            "the public warning.") in text
+    assert "false unless this message agrees" in text

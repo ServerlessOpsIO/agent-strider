@@ -15,6 +15,8 @@ current as the agent, its infrastructure and its workflows change.
   the reply gets back, first-time setup, and finding a failure.
 - [Threat modelling sessions](10-threat-model-sessions.md): how STRIDEr leads a session, the
   persona and the skill, what the code enforces, and how to check a change.
+- [Publishing to GitHub](11-publishing-to-github.md): STRIDEr's GitHub App, its key, what
+  people need to know, and what to do when a publication fails.
 
 ## Reading in Backstage
 

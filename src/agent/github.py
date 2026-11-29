@@ -27,6 +27,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+from github_app import NAME
 from session import record as rec
 from session.record import Refused
 from session.tools import _answers
@@ -36,7 +37,6 @@ API = "https://api.github.com"
 RAW = "https://raw.githubusercontent.com"
 USER_AGENT = "strider-agent"
 
-NAME = re.compile(r"^[A-Za-z0-9._-]{1,100}$")
 MAX_PATHS = 2000
 MAX_PATHS_SHOWN = 300
 MAX_FILE_CHARS = 30000

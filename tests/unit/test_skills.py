@@ -248,6 +248,32 @@ SKILL_RULES = {
     "FR-054 nothing is added until told": "Add nothing to the record until they\n  say so",
     "FR-036 when it cannot be read": "**say so plainly and carry on**",
     "a file is not kept": "A file's content is not kept after the reply that read it",
+    # Publishing (specs/009-publish-to-github)
+    "009 FR-003 only the model": "the facilitator's notes stay in the conversation",
+    "009 FR-010 the offer, once": "**Offer once.**",
+    "009 FR-010 the path is stated": "say the path the file would have",
+    "009 FR-010 not offered again": "DO NOT offer again after a\n  decline or after a change",
+    "009 FR-012 asking later": "a participant may ask at any time, without being offered",
+    "009 FR-011 nothing before agreement": "**Write nothing until a participant agrees.**",
+    "009 FR-014 the announcement": "**With several participants**, announce the repository and the path",
+    "009 FR-014 unless it objects": "call `resolve_publication` with `confirmed` true, unless that message objects",
+    "009 FR-016 a plain yes": "**only when the next message plainly\n    agrees**",
+    "009 FR-016 what agrees": "\"yes\", \"go ahead\", \"publish it\"",
+    "009 FR-016 what does not": "a yes with a condition (\"ok,\n    but take my name out\")",
+    "009 FR-016 one yes is enough": "One\n    participant's plain yes is enough; an objection that arrives first drops it",
+    "009 FR-051 another path": "a participant may give another path\n    instead",
+    "009 FR-034 the link": "**Give the link** when it is published",
+    "009 FR-034 added to an open one": "added to a pull request\n  that was already open and no new one was made",
+    "009 FR-025 nothing changed": "say when nothing had changed",
+    "009 FR-004 unfinished": "Asked to publish a session in progress, say it\n  must be finished first",
+    "009 FR-004 abandoned": "An abandoned session is not published; say so.",
+    "009 FR-040 the reason and no more": "say the reason you were given and add nothing to it",
+    "009 FR-040 no retry": "DO NOT\n  try again unasked",
+    "009 FR-043 nothing lost": "the model is still in the\n  conversation as a file, and that asking again is safe",
+    "009 FR-007 no merging": "DO NOT say a pull request was\n  merged, closed or deleted",
+    "009 FR-007 however asked": "none of that can be done here, however it is asked",
+    "009 undoing": "closing it does not make unread\n  what was already read",
+    "009 FR-039 not set up": "When the record says publishing is not set up, DO NOT offer it.",
 }
 
 REFERENCE_RULES = {
@@ -279,6 +305,8 @@ REFERENCE_RULES = {
     ("model", "every threat has a decision"): "Does every threat have a decision?",
     ("model", "looked at again"): "it should be looked at again\nwhen the system changes",
     ("system", "not described from the repository"): "DO NOT describe it for them from\n  the repository, even when asked",
+    ("model", "009 the offer"): "offer once to open a pull request on GitHub",
+    ("model", "009 publishing again"): "to publish again\nafter a change",
 }
 
 

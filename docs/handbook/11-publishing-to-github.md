@@ -1,0 +1,196 @@
+# Publishing to GitHub
+
+When a threat modelling session finishes, STRIDEr offers to open a pull request that adds
+the written model to a repository. This page says how to set that up, what people need to
+know, and what to do when it does not work.
+
+Publishing is **off until it is set up**. Without the two values described below, STRIDEr
+leads and finishes sessions exactly as before, does not offer to publish, and says that
+publishing is not set up when asked.
+
+## What STRIDEr does, and what it never does
+
+- It publishes **only the written model**. The facilitator's notes stay in Slack.
+- It publishes **only a finished session**: not one in progress, and not an abandoned one.
+- It **always opens a pull request**, from its own branch, `docs/threat-model`, into the
+  repository's default branch. The file goes to `docs/threat-models/index.md` unless a
+  participant gives another path.
+- It **writes nothing until a person agrees**. With several participants it says what it
+  is about to do and acts on the next message unless it objects.
+- It **never writes to a default branch, and never merges, closes or deletes** anything.
+  The program has no function that could. A person with rights on the repository reviews
+  and merges.
+- It makes no check of the rights of the person who asks. Any participant may ask; review
+  and merging on GitHub are the control.
+- A repository has **one open pull request from STRIDEr at a time**. Publishing again adds
+  a commit to it. Another path in the same repository is refused until that pull request
+  is merged or closed.
+
+These rules are kept by code, in `src/agent/publish.py` and `src/agent/session/tools.py`,
+whatever the model was told. The model supplies a repository's name and, when a
+participant gave one, a path. It writes no title, description, commit message or file.
+
+## What people in the workspace need to know
+
+- **The offer comes once**, when a session finishes. After that, ask: "open a pull request
+  for this in `<repository>`". You can ask again after changing the model.
+- **Name the repository by its name.** STRIDEr publishes only to repositories of the
+  organisation on which its app is installed.
+- **A public repository gets a warning first.** The pull request is readable by anyone
+  from the moment it is opened, and the model names the participants and who decided
+  what. STRIDEr writes only when the next message plainly agrees: "yes", "go ahead",
+  "publish it". A question or a yes with a condition is not agreement. One participant's
+  yes is enough, so a participant who does not want to be named publicly must say so
+  before it.
+- **A public pull request cannot be taken back.** Closing it does not make unread what was
+  already read.
+- **The warning is repeated only when the model names someone new.**
+- When a model of another system is already at the path, when an earlier pull request was
+  closed without being merged, or when another conversation's pull request is open,
+  STRIDEr says so and asks before doing anything.
+
+## Setting it up
+
+You need to be an owner of the GitHub organisation, and able to set secrets on this
+repository.
+
+### 1. Create the app
+
+In the organisation's settings, under **Developer settings**, **GitHub Apps**, choose
+**New GitHub App**.
+
+| Field | Value |
+| --- | --- |
+| Name | `STRIDEr`, or the nearest name GitHub will allow. It is the name shown on every pull request and commit. |
+| Homepage URL | This repository's address |
+| Webhook | **Not active.** STRIDEr receives nothing from GitHub. |
+| Repository permissions: **Contents** | Read and write |
+| Repository permissions: **Pull requests** | Read and write |
+| Repository permissions: **Metadata** | Read-only (GitHub selects it) |
+| Every other permission | No access |
+| Where can this app be installed? | Only on this account |
+
+Give it no other permission. In particular, do not give it **Workflows**: without it
+GitHub itself refuses any change under `.github/workflows`.
+
+After creating it, note the **Client ID** shown on the app's page. It is not a secret.
+
+### 2. Install it on chosen repositories only
+
+On the app's page choose **Install App**, pick the organisation, and select **Only select
+repositories**. Add the repositories that a threat model belongs in, and no others.
+
+**Contents: read and write is wider than what STRIDEr does with it.** The permission
+allows any file on any unprotected branch of every repository the app is installed on.
+STRIDEr's code changes one Markdown file on its own branch, but the limit that does not
+depend on that code is where you install the app. To add a repository later, or take one
+away, open the installation's **Configure** page.
+
+**A pull request from STRIDEr starts that repository's workflows**, as any pull request
+does, with that repository's secrets. STRIDEr can change one Markdown file and nothing
+under `.github`, so it cannot change what they do. But they will run.
+
+### 3. Give the deployment the client ID
+
+In `cfn-parameters.json`, set `GitHubAppClientId` to the client ID, in quotation marks.
+Commit that change.
+
+### 4. Store the key
+
+On the app's page, under **Private keys**, choose **Generate a private key**. A `.pem`
+file is downloaded. Store it as a secret of this repository, base64-encoded on one line,
+and then delete the file:
+
+```bash
+base64 -i strider.private-key.pem | tr -d '\n' | gh secret set STRIDER_APP_PRIVATE_KEY
+rm strider.private-key.pem
+```
+
+The key is one line of base64 because the deployment cannot carry line breaks: a key file
+pasted as it is would reach the stack as its first line only. One line also lets GitHub
+hide the whole of it in the deployment's log.
+
+Never paste the key anywhere else: not in an issue, a pull request, a chat or this
+repository.
+
+### 5. Deploy
+
+Run **Main**, or merge a change to `main`. The stack then keeps the key in a Secrets
+Manager secret, `GitHubAppKeyStore`, which only the agent's role may read, and gives the
+agent the client ID and that secret's address. STRIDEr offers to publish at the end of
+the next session.
+
+## Where the key is, and replacing it
+
+| Where | What |
+| --- | --- |
+| GitHub secret `STRIDER_APP_PRIVATE_KEY` | The only place it is put by hand |
+| Stack parameter `GitHubAppPrivateKey` | Hidden (`NoEcho`); passed by the deployment |
+| Secrets Manager secret `GitHubAppKeyStore` | What the agent reads, at most once in five minutes |
+
+The agent never keeps the key or a token anywhere but in memory. With the key it signs a
+proof that lasts a few minutes, and exchanges it for a token that lasts an hour and is
+narrowed to the one repository being published to.
+
+**To replace the key**: generate a new one on the app's page, store it with the command in
+step 4, run **Main**, check that STRIDEr can publish, and then delete the old key on the
+app's page. An app can have several keys at once, so nothing stops working in between.
+
+**If the key may have been exposed**: delete it on the app's page at once, which stops it
+working. Then replace it as above. Look at what the app has done recently: its pull
+requests and commits are listed under the app's name in each repository, and the
+organisation's audit log shows its activity.
+
+**To turn publishing off**: delete the secret, or set `GitHubAppClientId` to `""`, and run
+**Main**. The stack removes the secret and the agent's permission to read it.
+
+## When a publication fails
+
+STRIDEr says why in plain words, stops, and does not try again by itself. The model is
+still in the conversation as a file, and asking again is always safe: STRIDEr asks GitHub
+what is already there before writing, so a repeat leaves one branch and one pull request.
+
+| STRIDEr says | The log's `publication` | What to do |
+| --- | --- | --- |
+| Publishing is not set up | (none) | Follow "Setting it up" |
+| Only a finished session is published | `not_finished` | Finish the session first. An abandoned one is not published. |
+| Not a repository of the organisation | `bad_repository` | Give the repository's name alone, as GitHub spells it |
+| The path is not allowed, is a folder, or holds a file that is not a threat model | `bad_path` | Give another path: a `.md` file, not under `.github` |
+| The app is not installed on that repository | `not_installed` | Install it there (step 2) |
+| It cannot see a repository of that name | `not_visible` | Check the name. If the repository is private, install the app on it. GitHub does not let these two be told apart. |
+| The repository has been renamed or moved | `moved` | Give its name as it is now |
+| The app's access has been suspended | `suspended` | Look at the installation in the organisation's settings |
+| It may not write to that repository | `cannot_write` | The repository is archived or empty, a rule forbids the branch, or a branch named `docs` is in the way |
+| A pull request for another path is open | `other_path_open` | Merge or close that pull request first |
+| The branch holds work that is not STRIDEr's | `branch_not_mine` | Someone has put commits on `docs/threat-model`. Merge, move or delete that branch by hand. |
+| It could not reach GitHub as itself | `no_identity` | The key is missing, wrong or withdrawn. Replace it. |
+| GitHub did not answer, or is limiting requests | `unavailable` | Ask again later |
+
+The agent's log record for the request holds `publication`, `publicationRepository` and,
+when there is one, `publicationPullRequest`. See [Observability](06-observability.md).
+It never holds a path, a title, any text of the model, a name, a token or GitHub's own
+error text.
+
+`pending` and `dropped` in the log are not failures: `pending` means STRIDEr announced or
+warned and is waiting for the next message, and `dropped` means that message did not
+agree.
+
+## How it is proved
+
+By unit tests, against a stand-in for GitHub that refuses a write to a default branch and
+has no answer for merging, closing or deleting (`tests/unit/support/fake_github.py`). No
+test contacts GitHub, and there is no test repository. What can only be seen on GitHub,
+such as the app's name on a pull request and the **Verified** mark on its commit, is
+looked at on the first real publication:
+`specs/009-publish-to-github/quickstart.md`, scenario C.
+
+## Limits
+
+| Limit | Value | Where |
+| --- | --- | --- |
+| One call to GitHub | 10 seconds | `src/agent/github_app.py` |
+| One publication, from its first check to its last write | 45 seconds | `src/agent/github_app.py` |
+| Between two writes | 1 second, never in parallel | `src/agent/github_app.py` |
+| A path | 200 characters, ending `.md`, not under `.github` or `.git` | `src/agent/publish.py` |
+| Open pull requests from STRIDEr in one repository | 1 | The branch has one name |
+| The system's name in a title and a commit message | 60 characters | `src/agent/publish.py` |

@@ -240,10 +240,12 @@ be tried and what happens if it turns out wrong.
 ### Decision 11: proving it
 
 - **Decision**: Unit tests use a stand-in for GitHub that answers the calls above and
-  records them, as feature 008's does for reading. `scripts/play_session.py` gains
-  `--repository`: it adds the turns that accept the offer, and then asks GitHub about the
-  pull request with the `gh` command, which the owner already uses. It never holds the
-  app's key.
+  records them, as feature 008's does for reading. It refuses a write to a default branch
+  and has no answer for merging, closing or deleting, and a test fails if the agent asks.
+- **Changed on 2026-11-29**: the owner decided that nothing is tested against a remote
+  repository. The fixed session's command was to gain `--repository` and check the pull
+  request with `gh`; that was built and then removed. The open items below are therefore
+  first seen on the first real publication.
 
 ## Things the owner should know
 
@@ -263,9 +265,10 @@ be tried and what happens if it turns out wrong.
 | # | What is not known | How it is found out | If it is wrong |
 |---|-------------------|---------------------|----------------|
 | O1 | That the app's user is `<slug>[bot]` (G9). | The first real pull request: read its `user.login`. | Take the login from that pull request's own data, or from `GET /app`. One constant changes. |
-| O2 | The words of GitHub's refusals (C4, C10). | The quickstart's repeat scenario. | They are a fallback only. The check before each write is what prevents a duplicate. |
+| O2 | The words of GitHub's refusals (C4, C10). | Not tried. Seen only if a write's answer is ever lost in real use. | They are a fallback only. The check before each write is what prevents a duplicate. |
 | O3 | That a base64 key passes through the deployment whole (R4, R5). | The first deployment: STRIDEr makes the offer, and a publication works. | The stack fails to deploy, or STRIDEr says it cannot reach GitHub as itself. Nothing is published wrongly. |
 | O4 | That a missing GitHub secret gives an empty parameter and not a failed deployment. **Settled by reading the deploy action (R9): an unset secret becomes an empty parameter**, so the stack deploys with publishing off. | Seen on the first deployment made before the secret exists. | Set the secret before merging. |
 | O5 | That the narrowed token's permission names are accepted (G5). | The first publication. | Ask for the token without narrowing permissions. It is still narrowed to one repository. |
 | O6 | That commits made this way are shown as Verified (G8), which Decision 4 relies on. | The first real pull request. | Judge a branch by rule 1 of Decision 4 only, and treat a branch with no pull request as not STRIDEr's. |
-| O7 | Whether the configured model makes the offer and calls the two tools in order. | The fixed session with `--repository`. | The rules are kept by code either way. The model's part is the wording and the reading of a yes. |
+| O7 | Whether the configured model makes the offer and calls the two tools in order. | The first real session that ends with publishing set up. | The rules are kept by code either way. The model's part is the wording and the reading of a yes. |
+| O8 | That GitHub accepts a repository's name in any case when a token is narrowed to it (G5). The name is sent as the participant gave it, before GitHub's own spelling is known. Found while implementing, 2026-11-29. | The first publication asked for with a name in another case, such as `bill-gn` for `Bill-GN`. | STRIDEr says it may not write to that repository. Ask with the name as GitHub spells it. If this happens, the fix is to ask for the token by the repository's ID. |

@@ -519,3 +519,78 @@ def test_a_repeat_of_the_confirming_message_can_still_confirm():
     _handle(state, "C1:3", confirm, finish=False)
     assert _handle(state, "C1:3", confirm) is True
     assert rec.load(state)["status"] == "finished"
+
+
+# --- publications (specs/009-publish-to-github/data-model.md) -------------------
+
+
+def ended():
+    s = Record.start("stride-threat-model", "Login service", "Ana Souza", "2026-11-21")
+    s.request_change("finish")
+    s.next_turn()
+    s.resolve_change(True)
+    return s
+
+
+def test_a_new_record_has_no_publication_and_none_pending():
+    s = Record.start("stride-threat-model", "Login service", "Ana Souza", "2026-11-21")
+    assert s["publications"] == [] and s["pendingPublication"] is None
+    assert s.finished is False
+    assert ended().finished is True
+
+
+def test_a_record_written_before_publishing_existed_reads_as_having_neither():
+    old = ended().to_dict()
+    del old["publications"], old["pendingPublication"]
+    s = Record.from_dict(old)
+    assert s["publications"] == [] and s["pendingPublication"] is None
+
+
+def test_a_publication_is_known_by_its_repository_and_path_whatever_the_case():
+    s = ended()
+    s.set_publication("Billing", "docs/a.md", "docs/threat-model", 4, "https://x/4", True, ["Ana Souza"])
+    assert s.publication("billing", "docs/a.md") == {
+        "repository": "Billing", "path": "docs/a.md", "branch": "docs/threat-model", "number": 4,
+        "url": "https://x/4", "public": True, "warnedNames": ["Ana Souza"], "publishedOnTurn": s["turn"],
+    }
+    assert s.publication("billing", "docs/A.md") is None
+    assert s.publication("other", "docs/a.md") is None
+
+
+def test_publishing_again_there_replaces_the_entry_and_elsewhere_adds_one():
+    s = ended()
+    s.set_publication("billing", "docs/a.md", "b", 4, "u4", False, [])
+    s.set_publication("BILLING", "docs/a.md", "b", 9, "u9", False, [])
+    s.set_publication("other", "docs/a.md", "b", 1, "u1", False, [])
+    assert [(p["repository"], p["number"]) for p in s["publications"]] == [("BILLING", 9), ("other", 1)]
+
+
+def test_at_most_one_publication_is_pending_and_a_second_replaces_it():
+    s = ended()
+    s.set_pending_publication("billing", "docs/a.md", False, ["group"])
+    pending = s.set_pending_publication("open", "docs/a.md", True, ["group", "public"], ["Ben"],
+                                        {"number": 1, "url": "u"})
+    assert s["pendingPublication"] == pending == {
+        "repository": "open", "path": "docs/a.md", "announcedOnTurn": s["turn"], "public": True,
+        "reasons": ["group", "public"], "newNames": ["Ben"], "existing": {"number": 1, "url": "u"},
+    }
+    s.drop_pending_publication()
+    assert s["pendingPublication"] is None
+
+
+def test_a_pending_publication_has_only_the_known_reasons():
+    with pytest.raises(Refused):
+        ended().set_pending_publication("billing", "docs/a.md", False, ["because"])
+
+
+def test_publications_are_put_back_with_the_record_for_a_repeated_message():
+    state = FakeState()
+    s = ended()
+    rec.save(state, s)
+    rec.begin_message(state, "m1")
+    s.set_publication("billing", "docs/a.md", "b", 4, "u", False, [])
+    s.set_pending_publication("billing", "docs/a.md", False, ["group"])
+    rec.save(state, s)
+    rec.begin_message(state, "m1")
+    again = rec.load(state)
+    assert again["publications"] == [] and again["pendingPublication"] is None

@@ -5,8 +5,13 @@
 | Resource | Type | Purpose |
 | --- | --- | --- |
 | `AgentRuntime` | `AWS::BedrockAgentCore::Runtime` | Runs the agent's container image. HTTP protocol, public network mode, IAM authorization. |
-| `AgentExecutionRole` | `AWS::IAM::Role` | What the agent may do: write its logs, traces and metrics, pull its image and invoke its model. |
+| `AgentExecutionRole` | `AWS::IAM::Role` | What the agent may do: write its logs, traces and metrics, pull its image and invoke its model. Where publishing is set up, it may also read one secret, the key below. |
 | `AgentMemory` | `AWS::BedrockAgentCore::Memory` | Keeps each session's messages so the agent can continue a conversation. |
+| `GitHubAppKeyStore` | `AWS::SecretsManager::Secret` | The private key of STRIDEr's GitHub App, filled at deployment from a GitHub secret. Made only where publishing is set up. Readable only by the agent. |
+
+The agent calls GitHub directly, over HTTPS: without a credential to read a public
+repository a participant names, and as its own app to open a pull request. See
+[Publishing to GitHub](11-publishing-to-github.md).
 
 The stack deployed from `main` also has the Slack receiving service. A branch stack does not.
 
