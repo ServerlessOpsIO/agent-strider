@@ -47,18 +47,22 @@ src/agent/            # The code that ships in the image
 ├── skills/           # One folder for each skill, in the Agent Skills format
 ├── session/          # The session record, its tools, and the documents made from it
 ├── github.py         # The tools that read a repository
+├── publish.py        # What is STRIDEr's own about publishing a threat model
 └── Dockerfile        # arm64 image, non-root user, port 8080
 src/handlers/         # The Lambda functions of the Slack receiving service
 ├── ReceiveSlackEvent/    # function.py and the requirements.txt packaged with it
 ├── AnswerSlackMessage/
 └── CleanUpSlackMessage/
-src/common/           # Code the three functions share, packaged with each
+src/common/           # Shared code. The three functions are packaged with it; the image
+                      # copies the package and the agent uses only common/github/
+└── common/github/    # GitHub: acting as STRIDEr's app, reading a public repository,
+                      # and the steps of publishing a pull request
 data/handlers/        # Sample events and schemas for the functions' tests
 openapi.yaml          # The one route of the public address
 Pipfile               # Dependencies: the agent's in [packages]; test tools and what the
                       # functions import in [dev-packages]
 Pipfile.lock          # Exact versions that CI and the image install
-.dockerignore         # Limits the Docker build context to the Pipfile and src/agent/
+.dockerignore         # Limits the Docker build context to the Pipfile, src/agent/ and src/common/
 tests/unit/           # Unit tests; never packaged
 data/sessions/        # The fixed threat modelling session
 scripts/invoke.py     # Ask a deployed agent one question

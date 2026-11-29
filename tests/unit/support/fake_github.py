@@ -370,7 +370,7 @@ class Clock:
 
 def app_for(github, clock=None, secret=None):
     """Return STRIDEr's app, talking to the stand-in."""
-    import github_app
+    from common.github import app as github_app
 
     clock = clock or Clock()
     secrets = FakeSecrets(key_pem() if secret is None else secret)

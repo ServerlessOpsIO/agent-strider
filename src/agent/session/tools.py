@@ -19,7 +19,7 @@ import re
 from strands import tool
 
 import publish
-from github_app import Failed
+from common.github.app import Failed
 from session import record as rec
 from session import render
 from session.record import Record, Refused

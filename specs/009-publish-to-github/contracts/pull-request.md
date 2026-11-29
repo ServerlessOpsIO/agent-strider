@@ -2,7 +2,8 @@
 
 **Date**: 2026-11-27 | **Spec**: `specs/009-publish-to-github/spec.md`
 
-Everything here is laid out by the program in `src/agent/publish.py` from the session's
+Everything here is laid out by the program in `src/agent/publish.py`, and put on GitHub by
+`src/common/common/github/pulls.py`, from the session's
 record. The model that drives STRIDEr writes none of it. Unit tests check each against
 this file.
 

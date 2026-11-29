@@ -31,7 +31,7 @@ from strands.hooks import BeforeModelCallEvent
 from strands.models import BedrockModel
 from strands.tools.executors import SequentialToolExecutor
 
-import github_app
+from common.github import app as github_app
 import prompt as prompts
 from github import ORG, Repositories
 from session import record as rec
