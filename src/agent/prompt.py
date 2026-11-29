@@ -33,14 +33,15 @@ def _skills_section(skills):
     return "\n".join(lines)
 
 
-def build_system_prompt(record, repositories=None, thread_ends_at=None, warn_end=False, skills=None):
+def build_system_prompt(record, repositories=None, thread_ends_at=None, warn_end=False, skills=None,
+                        publishing=None):
     """Return the system prompt for the record as it stands.
 
     A pure function of its arguments, so that it can be called before every
     model call and always match the record.
     """
     skills = loader.SKILLS if skills is None else skills
-    parts = ["# SESSION RECORD\n\n" + summarise(record, repositories, thread_ends_at, warn_end)]
+    parts = ["# SESSION RECORD\n\n" + summarise(record, repositories, thread_ends_at, warn_end, publishing)]
     skill = skills.get(record["skill"]) if record else None
     if skill:
         parts.append(f"# SKILL: {skill.name}\n\n{skill.instructions}")

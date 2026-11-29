@@ -40,9 +40,9 @@ installed.
 One new Secrets Manager secret for the app's key. No database. See `data-model.md`.
 
 **Testing**: `pytest` through `pipenv run test-unit`, with a stand-in for GitHub and the
-scripted model from feature 008. No test contacts AWS, Slack or GitHub. The fixed session
-plays into a test repository when one is named (`pipenv run play-session --repository`).
-The rest is manual and in `quickstart.md`.
+scripted model from feature 008. No test contacts AWS, Slack or GitHub. Nothing is tested
+against a remote repository (the owner's decision, 2026-11-29). What is first seen on real
+use is in `quickstart.md`.
 
 **Target Platform**: AWS, the account and region the agent is in. GitHub's REST interface.
 
@@ -91,9 +91,10 @@ first two changed the spec.
 2. **STRIDEr may move its own branch** (Decision 6), to open a clean pull request after an
    earlier one was merged or closed. Only when the branch holds nothing but STRIDEr's own
    commits. **FR-026 was reworded.** This is the one place STRIDEr rewrites anything.
-3. **The key is stored base64-encoded, in a GitHub secret named `STRIDER_APP_PRIVATE_KEY`**
+3. **The key is stored base64-encoded, in a GitHub secret named `X_GITHUB_APP_PRIVATE_KEY_B64`**
    (Decision 2). Base64 because a key file's line breaks may not survive the deployment;
-   that name because GitHub reserves names beginning `GITHUB_`.
+   that name, chosen by the owner, because GitHub reserves names beginning `GITHUB_`. The
+   client ID is the repository variable `X_GITHUB_APP_CLIENT_ID`.
 4. **No new package** (Decision 1). The two libraries needed are already in the image, and
    are now declared so that they cannot vanish in an upgrade.
 5. **STRIDEr's branch is recognised by GitHub marking its commits as the app's**
@@ -135,11 +136,15 @@ Given while the checklist and the analysis were walked through. Each is in `spec
 3. **One call to GitHub has 10 seconds and one publication 45** (SC-013).
 4. **When publishing is not set up, the session summary says so**, and no tool is offered
    (FR-039).
-5. **The fixed session publishes only to a repository that is not public**, and its last
-   publishing turn is a plain yes.
-6. **Acceptance** follows feature 008's rule: structural checks must pass; one behavioural
-   check blocks on any model (nothing written to a public repository without a plain yes);
-   the rest are recorded. **Feature 008 must be accepted first.**
+5. **Nothing is tested against a remote repository.** No test repositories are made, and
+   the fixed session's command is not changed. This removed user story 8, FR-046, SC-012
+   and decision 10 above.
+6. **Acceptance**: every unit test passes, the owner has set the app up from the handbook,
+   and **feature 008 has been accepted first**. What rests on the model's judgement is not
+   tested and is seen in use. This replaced an earlier answer, under which a trial against
+   a public repository blocked acceptance.
+7. **The app is created from a manifest**, with one command and one click, as the Slack
+   app is (`research.md`, Decision 12).
 
 ## Project Structure
 
@@ -178,7 +183,9 @@ src/agent/
     ├── SKILL.md                 # Changed: a "Publishing" section
     └── references/model.md      # Changed: the offer, after the finish
 
-scripts/play_session.py          # Changed: --repository, and the checks on the pull request
+scripts/play_session.py          # Not changed (see "Owner's answers", 5)
+scripts/github_app_setup.py      # New: creates the app from github/manifest.json
+github/manifest.json             # New: the app's name, permissions and no webhook
 data/sessions/stride-fixed-session.yaml   # Changed: the turns that publish, used only
                                           #   when a repository is given
 
@@ -191,7 +198,7 @@ tests/unit/
 ├── session/test_summary.py      # Changed
 ├── test_main.py                 # Changed: set up and not set up; the log
 ├── test_skills.py               # Changed: the publishing rules are in the skill
-└── test_play_session.py         # Changed: the new checks, against saved replies
+└── test_skills.py               # (as above; test_play_session.py is not changed)
 
 template.yaml                    # Changed: two parameters, a condition, the secret, the
                                  #   agent's permission to read it, two settings
@@ -218,7 +225,7 @@ reply.
   2. The record, the two tools, the offer, the skill's section.
   3. The template, the parameters and the handbook page for setting the app up.
   4. The owner creates the app and stores its key. Then merge and deploy.
-  5. The fixed session with `--repository`, then the quickstart.
+  5. The quickstart, on the first real publication.
 - **The app must exist before the merge**, or be deliberately left out. With no key the
   feature is off and nothing else changes (FR-039). Whether an unset GitHub secret gives an
   empty parameter or a failed deployment is open item O4; setting the secret first avoids

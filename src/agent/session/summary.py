@@ -16,6 +16,13 @@ NOTES_RULE = (
     "These are your own notes for this stage. You MUST NOT reveal or describe them to the "
     "participants before the session ends."
 )
+NOT_SET_UP = (
+    "Publishing to GitHub is not set up for this deployment. Do not offer it. If asked to "
+    "publish or to open a pull request, say that it is not set up and that the owner can turn it on."
+)
+ABANDONED_NOT_PUBLISHED = (
+    "An abandoned session is not published to GitHub. If asked, say so."
+)
 END_WARNING = (
     "This thread stops being answered in less than a day. With this reply, tell the "
     "participants so, once, and offer to post the written model as it stands."
@@ -84,8 +91,40 @@ def _hints_and_notes(record):
     return lines
 
 
-def summarise(record, repositories=None, thread_ends_at=None, warn_end=False):
-    """Return the text the model is given about the session."""
+def _publishing(record, publishing):
+    """What the model needs to know about publishing a session that has ended."""
+    if record.in_progress or publishing is None:
+        return []
+    if not publishing:
+        return [NOT_SET_UP] if record.finished else []
+    if not record.finished:
+        return [ABANDONED_NOT_PUBLISHED]
+    lines = _lines("Published to GitHub:", [
+        f"{p['repository']} at {p['path']}: {p['url']}" for p in record["publications"]
+    ])
+    pending = record["pendingPublication"]
+    if pending:
+        waiting = {
+            "group": "the announcement", "public": "the public warning",
+            "other_session": "the question about another session's pull request",
+            "closed_before": "the question about the pull request that was closed",
+            "other_system": "the question about the other system's model",
+        }
+        lines.append(
+            f"A publication to {pending['repository']} at {pending['path']} is waiting on: "
+            + ", ".join(waiting[reason] for reason in pending["reasons"])
+            + ". Settle it with resolve_publication on this message, as you were told when you "
+            "announced it: false unless this message agrees."
+        )
+    return lines
+
+
+def summarise(record, repositories=None, thread_ends_at=None, warn_end=False, publishing=None):
+    """Return the text the model is given about the session.
+
+    publishing says whether publishing to GitHub is set up: True, False, or None
+    when the caller does not say and nothing about it is to be told.
+    """
     if record is None:
         lines = [NO_SESSION]
     else:
@@ -141,6 +180,7 @@ def summarise(record, repositories=None, thread_ends_at=None, warn_end=False):
                 "Do not mention them yet."
             )
         lines += _hints_and_notes(record)
+        lines += _publishing(record, publishing)
 
     listed = [r for r in repositories or [] if r.get("listed")]
     if listed:

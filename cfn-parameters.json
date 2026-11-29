@@ -13,5 +13,7 @@
     "Hostname": "engineering-agents.sandbox.serverlessops.io",
     "DnsZoneId": "/org/dns/ZoneId",
     "SlackSigningSecret": $secrets.SLACK_SIGNING_SECRET,
-    "SlackBotToken": $secrets.SLACK_BOT_TOKEN
+    "SlackBotToken": $secrets.SLACK_BOT_TOKEN,
+    "GitHubAppClientId": $vars.X_GITHUB_APP_CLIENT_ID,
+    "GitHubAppPrivateKey": $secrets.X_GITHUB_APP_PRIVATE_KEY_B64
 }

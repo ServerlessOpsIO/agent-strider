@@ -56,7 +56,7 @@ answer prompts it at the right moment.
 
 ## What code cannot enforce
 
-Judged by a person reading a transcript, and by the fixed session:
+Not tested. Seen in use, by a person reading the conversation:
 
 - That the offer is made, and made once.
 - That "plainly agrees" is read strictly after the public warning (FR-016).

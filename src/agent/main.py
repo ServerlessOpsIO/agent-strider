@@ -31,8 +31,9 @@ from strands.hooks import BeforeModelCallEvent
 from strands.models import BedrockModel
 from strands.tools.executors import SequentialToolExecutor
 
+import github_app
 import prompt as prompts
-from github import Repositories
+from github import ORG, Repositories
 from session import record as rec
 from session.tools import CHANNEL_THREAD, DIRECT_MESSAGE, Turn, make_tools, tools_for
 
@@ -217,7 +218,12 @@ def _answer(agent, payload, prompt, log, now):
         session and session.in_progress and conversation_type == CHANNEL_THREAD and not addressed
     )
 
-    turn = Turn(state, speaker, conversation_type, ends_text, today=now.date().isoformat())
+    # STRIDEr's app on GitHub, where this deployment has been given one. Without it
+    # nothing about publishing is offered (FR-039).
+    publisher = github_app.app(ORG) if github_app.set_up() else None
+    publishing = publisher is not None
+    turn = Turn(state, speaker, conversation_type, ends_text, today=now.date().isoformat(),
+                publisher=publisher)
 
     def person_texts():
         """What people have written: this message, and theirs among those still in view."""
@@ -233,9 +239,9 @@ def _answer(agent, payload, prompt, log, now):
     def before_model_call(event):
         current = rec.load(state)
         agent.system_prompt = prompts.build_system_prompt(
-            current, rec.load_repositories(state), ends_text, warn_end
+            current, rec.load_repositories(state), ends_text, warn_end, publishing=publishing
         )
-        _sync_tools(agent, tools, tools_for(current))
+        _sync_tools(agent, tools, tools_for(current, publishing))
 
     agent.hooks.add_callback(BeforeModelCallEvent, before_model_call)
     normalise(agent.messages)
@@ -262,6 +268,13 @@ def _answer(agent, payload, prompt, log, now):
         log["repository"] = repositories.repository
         log["repositoryFilesRead"] = repositories.files_this_request
     log["documents"] = len(turn.documents)
+    if turn.publication:
+        # How it ended, where, and the pull request's number. No path, no title and no text.
+        log["publication"] = turn.publication["outcome"]
+        if turn.publication.get("repository"):
+            log["publicationRepository"] = turn.publication["repository"]
+        if turn.publication.get("number"):
+            log["publicationPullRequest"] = turn.publication["number"]
     log["inputTokens"], log["outputTokens"] = _token_usage(result)
 
     if prompts.is_quiet(text):

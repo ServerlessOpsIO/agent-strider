@@ -14,9 +14,12 @@ hold what people said. A failure is logged by its type alone.
 
 import functools
 import logging
+import re
 
 from strands import tool
 
+import publish
+from github_app import Failed
 from session import record as rec
 from session import render
 from session.record import Record, Refused
@@ -43,7 +46,8 @@ STAGE_TOOLS = {
     "model": (),
 }
 ALL_STAGE_TOOLS = tuple(dict.fromkeys(name for names in STAGE_TOOLS.values() for name in names))
-ALL_TOOLS = (START,) + SESSION_TOOLS + REPOSITORY_TOOLS + ALL_STAGE_TOOLS
+PUBLISH_TOOLS = ("request_publication", "resolve_publication")
+ALL_TOOLS = (START,) + SESSION_TOOLS + REPOSITORY_TOOLS + ALL_STAGE_TOOLS + PUBLISH_TOOLS
 
 SOMETHING_WENT_WRONG = (
     "That could not be done because of a fault, not because of what was asked. "
@@ -51,13 +55,69 @@ SOMETHING_WENT_WRONG = (
 )
 
 
-def tools_for(record):
-    """Return the names of the tools the model is offered for the record as it stands."""
+def tools_for(record, publishing=False):
+    """Return the names of the tools the model is offered for the record as it stands.
+
+    The publishing tools are offered only where publishing is set up, and only
+    for a session that finished: not one in progress, and not an abandoned one.
+    """
     if record is None:
         return (START,) + READING_TOOLS
     if record.in_progress:
         return SESSION_TOOLS + REPOSITORY_TOOLS + STAGE_TOOLS[record["stage"]]
-    return (START,) + REPOSITORY_TOOLS + ALL_STAGE_TOOLS + ("add_open_question", "write_model")
+    offered = (START,) + REPOSITORY_TOOLS + ALL_STAGE_TOOLS + ("add_open_question", "write_model")
+    if publishing and record.finished:
+        offered += PUBLISH_TOOLS
+    return offered
+
+
+# --- publishing: what the model is told, in words fixed here ------------------
+
+STILL_HERE = (
+    "Nothing was lost: the written model is still in this conversation as a file, and asking "
+    "again is safe."
+)
+NOT_PUBLISHED = {
+    "not_set_up": "Publishing to GitHub is not set up for this deployment. The owner can turn it on.",
+    "in_progress": "Only a finished session is published, and this one is still in progress. "
+                   "Say the session must be finished first.",
+    "abandoned": "An abandoned session is not published. Say so.",
+    "bad_repository": "That is not a repository of the organisation. STRIDEr publishes only within "
+                      "the organisation. Ask for the repository's name alone, as GitHub spells it.",
+    "bad_path": "That path is not allowed. It must be a Markdown file inside the repository, at "
+                "most 200 characters, and not under .github or .git. Ask for another path.",
+    "folder": "That path is a folder, not a file. Ask for another path.",
+    "other_file": "A file that is not a threat model is already at that path, and it is not "
+                  "replaced. Ask for another path.",
+    "not_installed": "STRIDEr's app is not installed on that repository. The owner can install it there.",
+    "not_visible": "STRIDEr cannot see a repository of that name. Either there is none, or it is "
+                   "private and STRIDEr's app is not installed on it. The two look the same to STRIDEr.",
+    "moved": "That repository has been renamed or moved. Ask for its name as it is now.",
+    "suspended": "The access of STRIDEr's app has been suspended. The owner needs to look at it.",
+    "cannot_write": "STRIDEr may not write to that repository: it is archived, or empty, or its "
+                    "rules do not allow it.",
+    "other_path_open": "A pull request from STRIDEr for another path is open in that repository: "
+                       "{link} . It must be merged or closed by a person before a model can be "
+                       "published to a different path there.",
+    "branch_not_mine": "The branch STRIDEr uses there, docs/threat-model, holds work that is not "
+                       "STRIDEr's, so nothing was changed. A person needs to look at that branch.",
+    "no_identity": "STRIDEr could not reach GitHub as itself. The owner needs to look at its set-up.",
+    "unavailable": "GitHub did not answer in time, or is limiting requests. Do not try again "
+                   "yourself; say the person can ask again later.",
+}
+PLAIN_YES = (
+    "On the next message call resolve_publication: confirmed true ONLY if that message plainly "
+    "agrees and adds no condition, such as \"yes\", \"go ahead\" or \"publish it\". A question, "
+    "a yes with a condition, a change of subject or anything else is false."
+)
+UNLESS_OBJECTS = (
+    "On the next message call resolve_publication: confirmed true unless that message objects."
+)
+
+
+def _plain(text):
+    """Return a few words taken from a repository, made safe to put in front of the model."""
+    return re.sub(r"[^\w .,:()'/-]", "", str(text or "")).strip()[:60]
 
 
 def _answers(method):
@@ -104,7 +164,7 @@ class Turn:
     """What one request needs to run the tools: the state, who is speaking, and what to attach."""
 
     def __init__(self, state, speaker, conversation_type=DIRECT_MESSAGE, thread_ends_at=None,
-                 today=None, skill="stride-threat-model"):
+                 today=None, skill="stride-threat-model", publisher=None):
         self.state = state
         self.speaker = speaker
         self.conversation_type = conversation_type
@@ -113,6 +173,8 @@ class Turn:
         self.skill = skill
         self.documents = []
         self.tool_calls = 0
+        self.publisher = publisher  # STRIDEr's app on GitHub, or None where publishing is off
+        self.publication = None     # for the log: {"outcome", "repository", "number"}, no more
 
     # --- documents ------------------------------------------------------------
 
@@ -252,10 +314,13 @@ class Turn:
             return f"Skipped. Now in the {session['stage']} stage. Name it and ask its first question."
         self._attach_documents(session, notes=True)
         word = "finished" if action == "finish" else "abandoned"
-        return (
+        said = (
             f"The session is {word}. The written model and the facilitator's notes are attached "
             "to this reply as files. Say so in a sentence or two. Do not write them out."
         )
+        if action == "finish" and self.publishing:
+            said += " " + self._offer()
+        return said
 
     @_answers
     @_changes
@@ -506,6 +571,179 @@ class Turn:
         if ask:
             said += " No owner was named: ask once who is responsible. If none is named, leave it."
         return said
+
+
+    # --- publishing (specs/009-publish-to-github/contracts/publishing-tools.md) ----
+
+    @property
+    def publishing(self):
+        return self.publisher is not None and bool(self.publisher.set_up)
+
+    def _offer(self):
+        read = [r["name"] for r in rec.load_repositories(self.state) if r.get("listed")]
+        which = (f"Propose the repository {read[0]}, which was read in this session; they may "
+                 "agree or name another." if len(read) == 1 else "Ask which repository.")
+        return (
+            "Then offer, once, to open a pull request on GitHub that adds the written model to "
+            f"a repository, at the path {publish.DEFAULT_PATH}; say the path. {which} Publish "
+            "nothing until a participant agrees; then call request_publication."
+        )
+
+    def _not_published(self, problem):
+        """Note the reason for the log and refuse with its fixed sentence. Nothing of GitHub's is kept."""
+        self.publication = {"repository": None, **(self.publication or {}),
+                            "outcome": problem.reason, "number": None}
+        sentence = NOT_PUBLISHED[problem.detail if problem.detail in NOT_PUBLISHED else problem.reason]
+        if "{link}" in sentence:
+            sentence = sentence.format(link=problem.link or "")
+        raise Refused(f"Nothing was published. {sentence} {STILL_HERE}")
+
+    def _reasons(self, session, found, path):
+        """Return what must be said and agreed before publishing: (reasons, newly named, existing)."""
+        reasons, new_names, existing = [], [], {}
+        if found.open_pull and found.unchanged:
+            # The open pull request already holds this very model, so nothing will be
+            # written and there is nothing to agree to. This is also what a message
+            # handled twice finds: the pull request its first handling opened.
+            return reasons, new_names, existing
+        entry = session.publication(found.name, path)
+        mine = bool(entry and found.open_pull and entry["number"] == found.open_pull["number"])
+        if len(session.people()) > 1:
+            reasons.append("group")
+        if found.public:
+            warned = entry["warnedNames"] if mine and entry["public"] else None
+            if warned is None:
+                reasons.append("public")
+            else:
+                new_names = [name for name in publish.names(session) if name not in warned]
+                if new_names:
+                    reasons.append("public")
+        if found.open_pull and not mine:
+            reasons.append("other_session")
+            existing.update(found.open_pull)
+        if found.closed_pull:
+            reasons.append("closed_before")
+            existing.update(found.closed_pull)
+        if found.at_path == "other":
+            reasons.append("other_system")
+            existing["system"] = _plain(found.other)
+        return reasons, new_names, existing
+
+    def _say_first(self, pending):
+        name, path, existing = pending["repository"], pending["path"], pending["existing"] or {}
+        say = []
+        if "group" in pending["reasons"]:
+            say.append(f"Tell the participants you are about to open a pull request in {name} "
+                       f"that adds the written model at {path}.")
+        if "public" in pending["reasons"]:
+            warning = (f"Give the public warning: {name} is a public repository, so the pull "
+                       "request will be readable by anyone from the moment it is opened, and the "
+                       "model names the participants and who decided what.")
+            if pending["newNames"]:
+                warning += (" Say that you are warning again because the model now also names: "
+                            + ", ".join(pending["newNames"]) + ".")
+            say.append(warning)
+        if "other_session" in pending["reasons"]:
+            say.append("Say that a pull request from STRIDEr for this path is already open there, "
+                       f"opened from another session: {existing.get('url')} . Ask whether to add "
+                       "this model to it.")
+        if "closed_before" in pending["reasons"]:
+            say.append("Say that the earlier pull request there was closed without being merged: "
+                       f"{existing.get('url')} . Ask whether to open a new one.")
+        if "other_system" in pending["reasons"]:
+            say.append(f"Say that a threat model of \"{existing.get('system')}\" is already at "
+                       f"{path}. Ask whether to replace it or to use another path; if they give "
+                       "another path, call request_publication with it.")
+        ending = UNLESS_OBJECTS if pending["reasons"] == ["group"] else PLAIN_YES
+        return ("Pending. Nothing has been written to GitHub. Say all of this now, in one reply. "
+                + " ".join(say) + " " + ending)
+
+    def _publish(self, session, repository, path, announced=()):
+        """Check, and publish unless something must be said first. Never writes before agreement."""
+        try:
+            if not self.publishing:
+                raise Failed("not_set_up")
+            if not session.finished:
+                raise Failed("not_finished", detail="in_progress" if session.in_progress else "abandoned")
+            name = publish.repository_name(repository, self.publisher.org)
+            self.publication = {"outcome": None, "repository": name, "number": None}
+            path = publish.check_path(path)
+            document = render.written_model(session, rec.load_repositories(self.state), self.today)
+            repo = self.publisher.open(name)
+            found = publish.survey(repo, path, document, publish.recogniser(session["system"]),
+                                   publish.same_model)
+            self.publication["repository"] = found.name
+
+            reasons, new_names, existing = self._reasons(session, found, path)
+            if set(reasons) - set(announced):
+                pending = session.set_pending_publication(
+                    found.name, path, found.public, reasons, new_names, existing)
+                self.publication["outcome"] = "pending"
+                return self._say_first(pending)
+
+            outcome, number, url = publish.carry_out(
+                repo, found, path, document, publish.title(session),
+                publish.description(session, path),
+                publish.commit_message(session, new=True), publish.commit_message(session, new=False))
+        except Failed as problem:
+            self._not_published(problem)
+
+        session.drop_pending_publication()
+        self.publication.update(outcome=outcome, number=number)
+        if number is None:
+            return (f"Nothing was written: {found.name} already holds this model at {path} on its "
+                    "default branch. Say so.")
+        session.set_publication(found.name, path, publish.BRANCH, number, url, found.public,
+                                publish.names(session) if found.public else [])
+        if outcome == publish.OPENED:
+            return (f"Published. A pull request is open: {url} . Give the link, and say it awaits "
+                    "review by someone with rights on the repository. You have not merged anything.")
+        if outcome == publish.ADDED:
+            return (f"Published. The change was added to the pull request that was already open: "
+                    f"{url} . Give the link and say that you added to the existing pull request.")
+        return (f"Nothing was written: the model has not changed since it was last published. "
+                f"The pull request is {url} . Give the link and say so.")
+
+    @_answers
+    @_changes
+    def request_publication(self, session, repository: str, path: str = "") -> str:
+        """Ask to publish the finished session's written model to a repository, as a pull request. Use only after a participant has agreed to publish and named the repository.
+
+        Args:
+            repository: The repository's name, as the participant gave it.
+            path: The file's path, only when a participant gave one. Leave empty otherwise.
+        """
+        session.drop_pending_publication()
+        return self._publish(session, repository, path)
+
+    @_answers
+    @_changes
+    def resolve_publication(self, session, confirmed: bool) -> str:
+        """Confirm or drop the publication that was announced. Use on the message after the announcement or warning.
+
+        Args:
+            confirmed: True only when the message agrees as you were told it must. False when it objects, asks a question, adds a condition or is about something else.
+        """
+        pending = session["pendingPublication"]
+        if not pending:
+            raise Refused("No publication is waiting. If the participants want one, they ask again.")
+        if not confirmed:
+            session.drop_pending_publication()
+            self.publication = {"outcome": "dropped", "repository": pending["repository"], "number": None}
+            return ("Dropped. Nothing was written to GitHub. Say so. If they ask again later, "
+                    "call request_publication afresh.")
+        if pending["announcedOnTurn"] >= session["turn"]:
+            raise Refused(
+                "It was only just announced. Wait for the next message, and confirm then only "
+                "if that message agrees."
+            )
+        if session["turn"] > pending["announcedOnTurn"] + 1:
+            session.drop_pending_publication()
+            self.publication = {"outcome": "dropped", "repository": pending["repository"], "number": None}
+            return ("Not done. That was announced more than one message ago, so it has been "
+                    "dropped and nothing was written. If they still want it, call "
+                    "request_publication afresh.")
+        return self._publish(session, pending["repository"], pending["path"], pending["reasons"])
 
 
 def make_tools(turn, extra=None):

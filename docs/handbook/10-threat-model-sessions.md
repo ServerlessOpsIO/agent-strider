@@ -104,8 +104,8 @@ model's memory. The agent keeps a **session record**: structured data holding th
 the elements, the threats, their ratings, the decisions and STRIDEr's notes. It is kept in
 the agent's state, in AgentCore Memory, with the conversation.
 
-The model changes the record only by calling tools (`src/agent/session/tools.py`, 25 in
-all). Code in `src/agent/session/record.py` keeps the rules that can be counted, whatever
+The model changes the record only by calling tools (`src/agent/session/tools.py`, 27 in
+all, two of them for [publishing](11-publishing-to-github.md)). Code in `src/agent/session/record.py` keeps the rules that can be counted, whatever
 the model was told:
 
 | Rule | Kept by |
@@ -194,6 +194,10 @@ git ignores. They hold a whole conversation: keep them on your own computer.
 
 Play it three times. A model does not answer the same way twice.
 
+The fixed session does not publish to GitHub, whether or not publishing is set up: its
+turns end before anyone agrees to the offer, and nothing is tested against a remote
+repository. Publishing is proved by unit tests against a stand-in for GitHub.
+
 ### How acceptance is judged
 
 1. All three plays pass every structural check, on whatever model is configured.
@@ -229,7 +233,7 @@ Item 4 is the one that blocks acceptance on any model.
 | A session in a channel thread | 7 days from the thread's first message | `MemoryEventExpiryDays` |
 | A session in a direct message | 7 days from its last change | `MemoryEventExpiryDays` |
 | Messages the model is shown | The last 40 | Strands default |
-| Tools offered at once | 18 at most | `src/agent/session/tools.py` |
+| Tools offered at once | 18 at most; 20 after a finished session where publishing is set up | `src/agent/session/tools.py` |
 | Hints | One for each element in each stage | `src/agent/session/record.py` |
 | Repository files | 30,000 characters each; 8 for a reply; 30 in a session | `src/agent/github.py` |
 | Repository paths listed | 2,000 | `src/agent/github.py` |

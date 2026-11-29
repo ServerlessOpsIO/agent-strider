@@ -150,8 +150,8 @@ and logged by its key alone.
 
 | Name | Kind | Value |
 |------|------|-------|
-| `GitHubAppClientId` | stack parameter, in `cfn-parameters.json` | The app's client ID. Not secret. Empty turns publishing off. |
-| `GitHubAppPrivateKey` | stack parameter, `NoEcho`, from the GitHub secret `STRIDER_APP_PRIVATE_KEY` | The app's key, base64 on one line. Empty turns publishing off. |
+| `GitHubAppClientId` | stack parameter, from the repository variable `X_GITHUB_APP_CLIENT_ID` | The app's client ID. Not secret. Empty turns publishing off. |
+| `GitHubAppPrivateKey` | stack parameter, `NoEcho`, from the GitHub secret `X_GITHUB_APP_PRIVATE_KEY_B64` | The app's key, base64 on one line. Empty turns publishing off. |
 | `GitHubAppKeyStore` | Secrets Manager secret, made only when both are given | Holds the key. Readable only by the agent's role. |
 | `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_KEY_SECRET_ARN` | the agent's environment | Absent when publishing is off. |
 | `GitHubOrg` | stack parameter (feature 008) | The organisation. Unchanged. |

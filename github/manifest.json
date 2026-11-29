@@ -1,0 +1,16 @@
+{
+    "name": "STRIDEr",
+    "description": "STRIDEr leads threat modelling sessions in Slack and opens a pull request with the written model. The participants do the threat modelling; STRIDEr asks the questions and records the answers.",
+    "url": "https://github.com/ServerlessOpsIO/engineering-agents",
+    "public": false,
+    "hook_attributes": {
+        "url": "https://github.com/ServerlessOpsIO/engineering-agents",
+        "active": false
+    },
+    "default_events": [],
+    "default_permissions": {
+        "contents": "write",
+        "pull_requests": "write",
+        "metadata": "read"
+    }
+}

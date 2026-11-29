@@ -8,8 +8,11 @@
   [Threat modelling sessions](10-threat-model-sessions.md).
 - One skill: leading a threat modelling session with STRIDE. The participants do the
   threat modelling; the agent asks, explains and records, and posts the written model.
-- A session record kept in the agent's state, changed through 25 tools, from which a
+- A session record kept in the agent's state, changed through 27 tools, from which a
   program lays out the written model.
+- Publishing a finished session's written model to a repository, as a pull request opened
+  by STRIDEr's own GitHub App, when a participant agrees. Off until the app is set up. See
+  [Publishing to GitHub](11-publishing-to-github.md).
 - Reading files from public repositories of one GitHub organisation, when a person names
   one.
 - A model on Amazon Bedrock, chosen by the `ModelId` deployment parameter. It is set to

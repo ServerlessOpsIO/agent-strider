@@ -505,3 +505,146 @@ def test_a_repository_named_only_by_the_model_is_not_read(model, context, rememb
     assert hub.asked == []
     result = model.calls[-1]["messages"][-1]["content"][0]["toolResult"]["content"][0]["text"]
     assert "No participant has named that repository" in result
+
+
+# --- publishing to GitHub (specs/009-publish-to-github) -----------------------
+
+import github_app  # noqa: E402
+from fake_github import ERROR_TEXT, Clock, FakeGitHub, app_for, key_pem  # noqa: E402
+from session.summary import NOT_SET_UP  # noqa: E402
+
+PUBLISH = {"request_publication", "resolve_publication"}
+PULL = "https://github.com/ServerlessOpsIO/billing/pull/1"
+
+
+@pytest.fixture
+def github(monkeypatch):
+    """Publishing set up, against the stand-in for GitHub."""
+    hub = FakeGitHub()
+    hub.add("billing")
+    hub.add("open", public=True)
+    app = app_for(hub, Clock())
+    monkeypatch.setattr(github_app, "set_up", lambda: True)
+    monkeypatch.setattr(github_app, "app", lambda org: app)
+    hub.app = app
+    yield hub
+    hub.check()
+
+
+@pytest.fixture
+def publishing_off(monkeypatch):
+    monkeypatch.setattr(github_app, "set_up", lambda: False)
+    monkeypatch.setattr(github_app, "app", lambda org: pytest.fail("the app must not be made"))
+
+
+def finish_session(model, context):
+    start(model, context)
+    say(model, [("request_change", {"action": "finish"})], "The model is about to be posted.")
+    main.invoke({"prompt": "we are done, finish please", "speakerName": "Ana Souza"}, context)
+    say(model, [("resolve_change", {"confirmed": True})], "Posted. Shall I open a pull request?")
+    return main.invoke({"prompt": "yes go on", "speakerName": "Ana Souza"}, context)
+
+
+def tool_answer(model, call=-1):
+    """The text of the tool result the model was sent on one of its calls."""
+    for block in model.calls[call]["messages"][-1]["content"]:
+        if "toolResult" in block:
+            return block["toolResult"]["content"][0]["text"]
+    return ""
+
+
+def test_the_finish_carries_the_offer_and_the_publishing_tools_follow(remembered, model, context, github):
+    finish_session(model, context)
+    assert "offer, once, to open a pull request" in tool_answer(model)
+    assert PUBLISH <= set(model.calls[-1]["tools"])
+    assert not PUBLISH & set(model.calls[0]["tools"])  # not during the session
+
+
+def test_a_finished_session_is_published_and_the_log_says_only_that(remembered, model, context, records, github):
+    finish_session(model, context)
+    say(model, [("request_publication", {"repository": "billing", "path": ""})], f"It is open: {PULL}")
+    reply = main.invoke({"prompt": "yes, to billing", "speakerName": "Ana Souza"}, context)
+
+    assert reply["kind"] == "answer" and PULL in reply["text"]
+    assert tool_answer(model).startswith("Published. A pull request is open: " + PULL)
+    assert len(github.open_pulls("billing")) == 1
+    log = records.json[-1]
+    assert (log["publication"], log["publicationRepository"], log["publicationPullRequest"]) == (
+        "opened", "billing", 1)
+    assert "Published to GitHub:" in model.calls[-1]["system"] and PULL in model.calls[-1]["system"]
+
+
+def test_a_refused_publication_is_an_ordinary_reply_and_is_logged_by_its_key(remembered, model, context,
+                                                                             records, github):
+    finish_session(model, context)
+    github.fail(503, on="GET /repos/ServerlessOpsIO/billing")
+    say(model, [("request_publication", {"repository": "billing"})], "GitHub is not answering.")
+    reply = main.invoke({"prompt": "yes, to billing", "speakerName": "Ana Souza"}, context)
+
+    assert reply == {"kind": "answer", "text": "GitHub is not answering.", "requestId": reply["requestId"]}
+    log = records.json[-1]
+    assert (log["kind"], log["publication"], log["publicationRepository"]) == ("answer", "unavailable", "billing")
+    assert "publicationPullRequest" not in log
+    assert github.writes() == []
+
+
+def test_a_public_repository_is_published_only_after_a_later_message(remembered, model, context, records, github):
+    finish_session(model, context)
+    say(model, [("request_publication", {"repository": "open"})],
+        [("resolve_publication", {"confirmed": True})],  # tried at once: refused by the code
+        "It is public; anyone can read it. Shall I?")
+    main.invoke({"prompt": "yes, to open", "speakerName": "Ana Souza"}, context)
+    assert github.writes() == []
+    assert "only just announced" in tool_answer(model)
+    assert records.json[-1]["publication"] == "pending"
+
+    say(model, [("resolve_publication", {"confirmed": False})], "Nothing was written.")
+    main.invoke({"prompt": "hmm, who can see it exactly?", "speakerName": "Ana Souza"}, context)
+    assert github.writes() == []
+    assert records.json[-1]["publication"] == "dropped"
+
+    say(model, [("request_publication", {"repository": "open"})], "It is public. Shall I?")
+    main.invoke({"prompt": "ok publish to open", "speakerName": "Ana Souza"}, context)
+    say(model, [("resolve_publication", {"confirmed": True})], "Open.")
+    main.invoke({"prompt": "yes", "speakerName": "Ana Souza"}, context)
+    assert len(github.open_pulls("open")) == 1
+    assert records.json[-1]["publication"] == "opened"
+
+
+def test_a_message_asked_for_twice_leaves_one_pull_request(remembered, model, context, github):
+    finish_session(model, context)
+    for _ in range(2):
+        say(model, [("request_publication", {"repository": "billing"})], "Done.")
+        main.invoke({"prompt": "yes, to billing", "speakerName": "Ana Souza", "messageId": "m-9"}, context)
+    assert len(github.repos["billing"].pulls) == 1
+    assert set(github.repos["billing"].branches) == {"main", "docs/threat-model"}
+    assert rec.load(remembered[-1].state)["publications"][0]["number"] == 1
+
+
+def test_nothing_about_a_publication_reaches_the_log_but_its_three_fields(remembered, model, context, records,
+                                                                          github):
+    finish_session(model, context)
+    say(model, [("request_publication", {"repository": "billing", "path": "security/DISTINCT-PATH.md"})], "Open.")
+    main.invoke({"prompt": "yes, to billing", "speakerName": "Ana Souza"}, context)
+    github.fail(500, on="GET /repos/ServerlessOpsIO/billing")
+    say(model, [("request_publication", {"repository": "billing", "path": "security/DISTINCT-PATH.md"})], "Failed.")
+    main.invoke({"prompt": "again please", "speakerName": "Ana Souza"}, context)
+
+    logged = "\n".join(records.lines)
+    token = next(iter(github.tokens))
+    for secret in (token, key_pem().splitlines()[1], "Ana Souza", "DISTINCT-PATH", "Login service",
+                   "Threat model:", ERROR_TEXT, "Opened by STRIDEr"):
+        assert secret not in logged
+    assert {"publication", "publicationRepository"} <= set(records.json[-1])
+
+
+def test_with_publishing_off_nothing_about_it_is_offered_and_the_model_is_told(remembered, model, context,
+                                                                               records, publishing_off):
+    finish_session(model, context)
+    assert "pull request" not in tool_answer(model)
+    say(model, "Publishing is not set up here.")
+    main.invoke({"prompt": "can you open a pull request?", "speakerName": "Ana Souza"}, context)
+    assert all(not PUBLISH & set(call["tools"]) for call in model.calls)
+    assert NOT_SET_UP in model.calls[-1]["system"]
+    assert all(NOT_SET_UP not in call["system"] for call in model.calls[:2])  # not during the session
+    assert "publication" not in records.json[-1]

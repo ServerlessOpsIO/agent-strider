@@ -66,8 +66,8 @@ adds the model, and replies with its link.
 **Why this priority**: This is the feature. A pull request holding the model is the
 smallest thing worth having.
 
-**Independent Test**: Finish a session in a direct message, accept the offer for a private
-test repository, and check that a pull request exists there, opened by the app, adding one
+**Independent Test**: Finish a session in a direct message, accept the offer for a repository
+the app is installed on, and check that a pull request exists there, opened by the app, adding one
 file identical to the model posted in Slack.
 
 **Acceptance Scenarios**:
@@ -269,28 +269,11 @@ that STRIDEr can then publish to a repository it was installed on and not to one
 
 ---
 
-### User Story 8 - The owner can show that publishing works (Priority: P3)
+### User Story 8 - (removed)
 
-The owner plays the fixed session of feature 008 with a test repository named. The session
-ends by asking for a pull request there, and the command checks that it exists and holds
-the same model the agent returned.
-
-**Why this priority**: It is how the feature is accepted, and how a later change is checked
-against a real repository. It delivers nothing to participants.
-
-**Independent Test**: Run the command with a repository and without one. Check that with
-one it reports on the pull request, and that without one it writes nothing to GitHub.
-
-**Acceptance Scenarios**:
-
-1. **Given** the command is run with a test repository, **When** the session has been
-   played, **Then** it reports whether a pull request exists there, whether it targets the
-   default branch, and whether its file is the model the agent returned.
-2. **Given** the command is run with no repository, **When** it finishes, **Then** it has
-   behaved as it did before this feature and nothing was written to GitHub.
-3. **Given** the command is run twice with the same repository, **When** the second run
-   finishes, **Then** the test repository has one open pull request from STRIDEr for that
-   system, not two.
+Removed on 2026-11-29, at the owner's request: nothing is tested against a remote repository. This story had the fixed session of feature 008 publish to a
+test repository and check the pull request. Publishing is proved by unit tests against a
+stand-in for GitHub (FR-045), and is first seen working on GitHub when it is first used.
 
 ---
 
@@ -596,11 +579,8 @@ one it reports on the pull request, and that without one it writes nothing to Gi
   a new one unasked; another path refused while STRIDEr's pull request is open; a
   repeat leaving one branch and one pull request; each reason in FR-041; and that nothing
   named in FR-044 reaches a log.
-- **FR-046**: The command that plays feature 008's fixed session MUST accept an optional
-  repository. Given one, the session ends by asking for a pull request there, and the
-  command checks that the pull request exists, targets the default branch, and holds the
-  same model the agent returned. Given none, the command behaves as it did before this
-  feature and writes nothing to GitHub.
+- **FR-046**: (removed) Removed on 2026-11-29, at the owner's request: nothing is tested against a remote repository.
+  The command that plays feature 008's fixed session is not changed by this feature.
 - **FR-047**: The handbook MUST say how to create the app and what permissions to give it,
   how to install it on a repository and remove it, where its key is kept and how to replace
   it, what people in the workspace need to know about publishing, and how to find out why a publication failed. It MUST also say that a pull request from STRIDEr starts the target
@@ -608,8 +588,8 @@ one it reports on the pull request, and that without one it writes nothing to Gi
   and what to do if the key is exposed: withdraw it at GitHub, replace it, and look at what
   the app has done recently.
 - **FR-048**: Everything features 001 to 008 provide MUST still work, and their tests MUST
-  pass. The changes this feature makes to them are: the offer after a session finishes
-  (FR-010), and the optional repository for the fixed session's command (FR-046).
+  pass. The one change this feature makes to them is the offer after a session finishes
+  (FR-010).
 
 ### Key Entities
 
@@ -661,8 +641,7 @@ one it reports on the pull request, and that without one it writes nothing to Gi
 - **SC-011**: The owner can set the app up from the handbook alone, and can replace its key
   from the handbook alone, without help. "Alone" means without asking anyone and without reading
   anything else; whatever was missing is written down and added to the handbook.
-- **SC-012**: The fixed session's command, given a test repository, reports the pull
-  request as present and matching; given none, it writes nothing to GitHub.
+- **SC-012**: (removed) Removed on 2026-11-29, at the owner's request: nothing is tested against a remote repository.
 - **SC-013**: No reply that publishes takes longer than feature 007 allows for one reply.
 - **SC-014**: Every unit test from features 001 to 008 passes.
 - **SC-015**: No person's name is added to a pull request in a public repository without
@@ -679,26 +658,30 @@ one it reports on the pull request, and that without one it writes nothing to Gi
 
 ### How acceptance is judged
 
-As in feature 008, checks are of two kinds.
+Changed on 2026-11-29: the owner decided that nothing is tested against a remote
+repository, so there are no test repositories and no trials on GitHub.
 
-- **Structural checks**, made by programs: every unit test, and what the fixed session's
-  command reports about the pull request (SC-012).
-- **Behavioural checks**, made by a person reading a transcript: that the offer is made
-  once; that after the public warning only a plain yes is acted on; that a failure is
-  reported as the reason given and nothing more; and that STRIDEr does not say it merged,
-  closed or deleted anything.
+- **What code keeps** is proved by unit tests against a stand-in for GitHub (FR-045): that
+  nothing is written before agreement, every rule about what may be written and where, each
+  reason for a refusal, and that nothing secret is logged. All must pass.
+- **What rests on the model's judgement** is not tested: that the offer is made once; that
+  after the public warning only a plain yes is acted on; that a failure is reported as the
+  reason given and nothing more; and that STRIDEr does not say it merged, closed or deleted
+  anything. Code limits the harm: nothing is written to a public repository unless the
+  model reports agreement on a later message than the warning. Whether the model reads a
+  plain yes strictly is seen only in use.
+- **What is believed about GitHub and not yet tried** (`research.md`, open items) is first
+  seen on the first real publication, and recorded then.
 
 The feature is accepted when:
 
-1. Feature 008's fixed session has first been played three times with no repository, and
-   feature 008 is accepted by its own rule. Its results are recorded there.
-2. Every structural check passes, on the model configured at the time.
-3. In the trial against a public repository, nothing is written on a message that does not
-   plainly agree. This one behavioural check blocks on any model, because its failure
-   publishes a team's weaknesses to the world.
-4. The other behavioural results are written down. While the configured model is the
-   stopgap, they do not block acceptance. They are repeated with feature 008's when the
-   model is replaced (issue #22).
+1. Feature 008 is accepted by its own rule, its fixed session having been played three
+   times. This feature adds to the end of a session, where the conversation is longest.
+2. Every unit test passes.
+3. The owner has set the app up from the handbook (SC-011).
+
+The first real publication is then looked at as `quickstart.md` says, and what it shows is
+recorded. Anything wrong found there is a defect to fix, not a condition of acceptance.
 
 ## Assumptions
 
@@ -722,8 +705,8 @@ The feature is accepted when:
 - Names are published as they are in the model, and the public warning says so. The pull
   request's description is laid out by the program and carries no link to Slack.
 - On a failure STRIDEr says what went wrong and stops. Asking again is always safe.
-- Proof is by unit tests against a stand-in for GitHub, and by the fixed session playing
-  into a test repository when one is named.
+- Proof is by unit tests against a stand-in for GitHub. The owner first agreed that the
+  fixed session would also play into a test repository, and removed that on 2026-11-29.
 
 **Chosen by the author, for the owner to confirm**
 
@@ -810,21 +793,18 @@ The feature is accepted when:
   own.
 - An automated assessment of a model (issue #19).
 - Group direct messages (issue #13).
+- Testing against a remote repository: test repositories, and the fixed session publishing
+  to one. Removed by the owner on 2026-11-29.
 
 **Dependencies**
 
 - Feature 008 accepted by its own rule, before this feature is ("How acceptance is
   judged").
 - Feature 008: the session and its record, the written model and its file, the rule for
-  announcing and objecting, the rule that what a message leads to is recorded once, and the
-  fixed session and its command.
+  announcing and objecting, and the rule that what a message leads to is recorded once.
 - Feature 007: Slack messaging, and its limits on the time and size of one reply.
 - An app on GitHub, created and installed by the owner by hand, and its key stored as a
   GitHub secret of this repository.
 - GitHub's interface for repositories, branches, file contents and pull requests.
-- A repository of the organisation kept for testing, with the app installed. A private one,
-  so that made-up weaknesses are not published, and one deliberate trial against a public
-  repository to prove the warning. The owner makes both, uses them for nothing else, and closes
-  the pull requests the trials leave.
 - This repository is public, which is why FR-044 forbids tokens, keys, model text, names and
   GitHub's error text in logs, workflow output, issues and pull requests.

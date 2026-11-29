@@ -88,11 +88,13 @@ be tried and what happens if it turns out wrong.
 
 ### Decision 2: how the key reaches the agent
 
-- **Decision**: As the Slack secrets do (R6). A GitHub secret, `STRIDER_APP_PRIVATE_KEY`,
+- **Decision**: As the Slack secrets do (R6). A GitHub secret, `X_GITHUB_APP_PRIVATE_KEY_B64`,
   holds the key **base64-encoded on one line**; `cfn-parameters.json` passes it to a
   `NoEcho` parameter; the stack keeps it in a Secrets Manager secret that only the agent's
-  role may read (R7). The app's client ID is not secret and is a plain setting in
-  `cfn-parameters.json`. The agent reads the secret when it first needs it and keeps it for
+  role may read (R7). The app's client ID is not secret and is a repository variable,
+  `X_GITHUB_APP_CLIENT_ID`, which `cfn-parameters.json` passes on (the owner's choice,
+  2026-11-29; an unset variable is believed to give an empty parameter, as an unset secret
+  does). The agent reads the secret when it first needs it and keeps it for
   five minutes, so a replaced key is picked up by the deployment that brings it.
 - **Why base64**: a key file has line breaks, and this project's deployment cannot carry
   them. The deploy action writes all the parameters to a step's output as one line (R9),
@@ -240,10 +242,30 @@ be tried and what happens if it turns out wrong.
 ### Decision 11: proving it
 
 - **Decision**: Unit tests use a stand-in for GitHub that answers the calls above and
-  records them, as feature 008's does for reading. `scripts/play_session.py` gains
-  `--repository`: it adds the turns that accept the offer, and then asks GitHub about the
-  pull request with the `gh` command, which the owner already uses. It never holds the
-  app's key.
+  records them, as feature 008's does for reading. It refuses a write to a default branch
+  and has no answer for merging, closing or deleting, and a test fails if the agent asks.
+- **Changed on 2026-11-29**: the owner decided that nothing is tested against a remote
+  repository. The fixed session's command was to gain `--repository` and check the pull
+  request with `gh`; that was built and then removed. The open items below are therefore
+  first seen on the first real publication.
+
+### Decision 12: creating the app from a manifest
+
+- **Decision** (the owner's, 2026-11-29): `pipenv run github-app create` creates the app by
+  GitHub's manifest flow, as the Slack app is made from its manifest. The manifest is
+  `github/manifest.json`. The command serves a page on `127.0.0.1` that posts the manifest
+  to `https://github.com/organizations/{org}/settings/apps/new?state=…`; the owner chooses
+  **Create GitHub App**; GitHub sends the browser back with a `code`; the command exchanges
+  it with `POST /app-manifests/{code}/conversions`, which needs no credential, and stores
+  the client ID and the key with `gh`. Installing the app stays a step by hand.
+- **Documented** (docs.github.com, "Registering a GitHub App from a manifest", and the REST
+  reference, read 2026-11-29): the two addresses; the form field `manifest`; `state`,
+  echoed back; the manifest's fields; the one hour allowed; the exchange call and that its
+  answer holds `client_id`, `client_secret`, `webhook_secret` and `pem`.
+- **Why not a workflow**, as for Slack: there is no call that creates an app without a
+  person in a browser, so it cannot run unattended.
+- **The key** is never written to a file or printed. `client_secret` and `webhook_secret`
+  are not kept.
 
 ## Things the owner should know
 
@@ -263,9 +285,11 @@ be tried and what happens if it turns out wrong.
 | # | What is not known | How it is found out | If it is wrong |
 |---|-------------------|---------------------|----------------|
 | O1 | That the app's user is `<slug>[bot]` (G9). | The first real pull request: read its `user.login`. | Take the login from that pull request's own data, or from `GET /app`. One constant changes. |
-| O2 | The words of GitHub's refusals (C4, C10). | The quickstart's repeat scenario. | They are a fallback only. The check before each write is what prevents a duplicate. |
+| O2 | The words of GitHub's refusals (C4, C10). | Not tried. Seen only if a write's answer is ever lost in real use. | They are a fallback only. The check before each write is what prevents a duplicate. |
 | O3 | That a base64 key passes through the deployment whole (R4, R5). | The first deployment: STRIDEr makes the offer, and a publication works. | The stack fails to deploy, or STRIDEr says it cannot reach GitHub as itself. Nothing is published wrongly. |
 | O4 | That a missing GitHub secret gives an empty parameter and not a failed deployment. **Settled by reading the deploy action (R9): an unset secret becomes an empty parameter**, so the stack deploys with publishing off. | Seen on the first deployment made before the secret exists. | Set the secret before merging. |
 | O5 | That the narrowed token's permission names are accepted (G5). | The first publication. | Ask for the token without narrowing permissions. It is still narrowed to one repository. |
 | O6 | That commits made this way are shown as Verified (G8), which Decision 4 relies on. | The first real pull request. | Judge a branch by rule 1 of Decision 4 only, and treat a branch with no pull request as not STRIDEr's. |
-| O7 | Whether the configured model makes the offer and calls the two tools in order. | The fixed session with `--repository`. | The rules are kept by code either way. The model's part is the wording and the reading of a yes. |
+| O7 | Whether the configured model makes the offer and calls the two tools in order. | The first real session that ends with publishing set up. | The rules are kept by code either way. The model's part is the wording and the reading of a yes. |
+| O8 | That GitHub accepts a repository's name in any case when a token is narrowed to it (G5). The name is sent as the participant gave it, before GitHub's own spelling is known. Found while implementing, 2026-11-29. | The first publication asked for with a name in another case, such as `bill-gn` for `Bill-GN`. | STRIDEr says it may not write to that repository. Ask with the name as GitHub spells it. If this happens, the fix is to ask for the token by the repository's ID. |
+| O9 | That the manifest flow accepts a `redirect_url` on `127.0.0.1`, and that `hook_attributes` with `active: false` leaves the app with no webhook (Decision 12). Neither is stated in the documentation. | The first run of `pipenv run github-app create`. | Create the app by hand, as the handbook also describes. Nothing is half-made: the command stores nothing until GitHub has handed the app over. |

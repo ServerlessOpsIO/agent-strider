@@ -22,10 +22,17 @@ The agent writes one JSON record per request:
 | `toolCalls` | How many tools the model called. Not which, and not with what. |
 | `documents` | How many documents were attached to the reply. |
 | `repository`, `repositoryFilesRead` | When a repository was read: its name, and how many files. No path. |
+| `publication` | When a publication was attempted: how it ended. `opened`, `added`, `unchanged`, `pending` or `dropped`, or the reason it was refused. The reasons are listed in [Publishing to GitHub](11-publishing-to-github.md#when-a-publication-fails). |
+| `publicationRepository`, `publicationPullRequest` | The repository's name, and the pull request's number when there is one. No path, no title and no text. |
 
 Keep prompt and reply text out of the logs when you add fields: whatever reaches a log group
 may be forwarded to other systems. The same goes for people's names, what a tool was given
 or answered, the paths and content of repository files, and documents.
+
+Nothing GitHub answers is ever logged, and neither is anything sent to it: GitHub's errors
+can quote what was sent, and a request carries a token. A failure to publish is turned
+into one of the reasons above at the place it happens, and only that word travels on. The
+app's key and its tokens are held in memory only.
 
 ## Find a request
 

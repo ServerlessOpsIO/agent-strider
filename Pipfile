@@ -9,6 +9,10 @@ name = "pypi"
 strands-agents = "==1.65.0"
 bedrock-agentcore = "==1.26.0"
 aws-opentelemetry-distro = "==0.22.0"
+# Signing as STRIDEr's GitHub App. Both were already in the image, brought in by
+# the packages above; they are declared so that an upgrade cannot remove them.
+pyjwt = "==2.15.1"
+cryptography = "==50.0.2"
 
 # Tools for tests and scripts, and what the Lambda functions in src/handlers
 # import. These are not installed in the image. Each function's own
@@ -33,3 +37,4 @@ test = "pytest -vv tests"
 test-unit = "pytest -vv tests/unit"
 slack-app = "python scripts/slack_app"
 play-session = "python scripts/play_session.py"
+github-app = "python scripts/github_app_setup.py"

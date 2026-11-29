@@ -30,8 +30,11 @@ when the system changes.
    abandoning": call `request_change` with `finish`, give the warning, and on the next
    message call `resolve_change`. The model and the facilitator's notes are then posted.
 4. When unsure whether they have said the session is finished, ask.
+5. When the finish tells you to, offer once to open a pull request on GitHub that adds
+   the written model to a repository, and say the path. Follow "Publishing to GitHub".
 
 ## After the session has ended
 
 Changes can still be made, each marked as made after the notes. Asking for the model again
-brings the model and the notes.
+brings the model and the notes. A participant may ask to publish, or to publish again
+after a change; follow "Publishing to GitHub".
