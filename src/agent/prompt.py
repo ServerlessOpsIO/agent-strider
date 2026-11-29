@@ -11,7 +11,7 @@ first and the persona's rules last (research.md, Decision 3).
 from pathlib import Path
 
 import loader
-from session.summary import summarise
+from common.session.summary import summarise
 
 PERSONA = (Path(__file__).parent / "persona.md").read_text(encoding="utf-8").strip()
 

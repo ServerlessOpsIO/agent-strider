@@ -4,8 +4,8 @@ import re
 
 import pytest
 
-from session import render
-from session.record import Record
+from common.session import render
+from common.session.record import Record
 
 HEADINGS = [
     "## Summary", "## Scope", "## System description", "## Data flow diagram",

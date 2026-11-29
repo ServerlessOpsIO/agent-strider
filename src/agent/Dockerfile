@@ -17,9 +17,9 @@ RUN pip install --no-cache-dir pipenv \
     && rm -rf /root/.cache Pipfile Pipfile.lock
 
 COPY src/agent/ .
-# The agent uses the GitHub client in the common module. The package is copied
-# beside the agent, not installed: what the rest of it imports, for the Slack
-# functions, is not in this image and is never imported here.
+# The agent uses the session and GitHub code in the common module. The package
+# is copied beside the agent, not installed: what the rest of it imports, for
+# the Slack functions, is not in this image and is never imported here.
 COPY src/common/common/ ./common/
 
 RUN useradd --create-home --uid 1000 agent

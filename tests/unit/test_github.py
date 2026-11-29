@@ -8,9 +8,9 @@ import pytest
 from common.github import public
 from common.github import reading as github
 from common.github.reading import Repositories, named_in
-from session import record as rec
-from session.record import Record
-from session.tools import AFTER_READING, Turn
+from common.session import record as rec
+from common.session.record import Record
+from common.session.tools import AFTER_READING, Turn
 
 ORG = "ServerlessOpsIO"
 COMMIT = "0123456789abcdef0123456789abcdef01234567"
@@ -372,7 +372,7 @@ def test_a_finding_is_held_until_the_description_is_complete(in_session, state):
 
 
 def test_starting_a_session_keeps_the_entry_and_empties_what_was_read(listed, state):
-    from session.tools import Turn
+    from common.session.tools import Turn
     listed.read_repository_file("url-shortener", "README.md")
     Turn(state, "Ana Souza", today="2026-11-22").start_session("URL shortener")
     assert entry(state)["listed"] is True and entry(state)["filesRead"] == []

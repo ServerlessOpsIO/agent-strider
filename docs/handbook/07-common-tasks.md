@@ -43,7 +43,7 @@ uv run --with boto3 scripts/invoke.py "What can you do?"
 
 Who the agent is and the rules that always hold are in `src/agent/persona.md`; add a test to
 `tests/unit/test_prompt.py` for each rule it must keep. How it carries out a task is in a
-skill under `src/agent/skills/`. A rule that code enforces is in `src/agent/session/`.
+skill under `src/agent/skills/`. A rule that code enforces is in `src/common/common/session/`.
 [Threat modelling sessions](10-threat-model-sessions.md) says how to change each and how to
 check the change.
 

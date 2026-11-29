@@ -11,7 +11,7 @@ import pytest
 
 import loader
 import prompt
-from session.record import Record
+from common.session.record import Record
 
 RULES = {
     "You are a facilitator": "You guide, inform and record.",

@@ -10,7 +10,7 @@ import shutil
 import pytest
 
 import loader
-from session.record import APPLIES, CATEGORIES, STAGES
+from common.session.record import APPLIES, CATEGORIES, STAGES
 
 SKILL = "stride-threat-model"
 KIND_TITLES = {
@@ -327,7 +327,7 @@ def test_the_four_decisions_are_all_explained(skill):
 
 
 def test_the_skill_refers_to_tools_that_exist(skill):
-    from session import tools
+    from common.session import tools
     named = set(re.findall(r"`([a-z_]+)`", skill.instructions))
     for stage in STAGES:
         named |= set(re.findall(r"`([a-z_]+)`", skill.reference(stage)))

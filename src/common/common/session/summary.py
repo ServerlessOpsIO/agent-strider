@@ -7,8 +7,8 @@ to lead from, and silent about what must not be given away.
 Nothing in this module logs.
 """
 
-from session.record import STAGES
-from session.render import STAGE_TITLES
+from common.session.record import STAGES
+from common.session.render import STAGE_TITLES
 
 NO_SESSION = "No threat modelling session is in progress in this conversation."
 

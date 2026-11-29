@@ -219,6 +219,10 @@ repository, the rest of that file, which is gone from the agent). The agent keep
 particular to a threat model, and the session tool that records a finding. The image copies the common package
 beside the agent. The file names below are as first planned.
 
+**Moved again the same day**: the session handling is in the common module too, whole, as
+`src/common/common/session/`, with `publish.py` beside it. The agent keeps its entry point,
+the prompt builder, the loader, the persona and the skills.
+
 **Structure Decision**: Publishing sits beside reading, in the agent. `github_app.py` knows
 how to be the app and how to call GitHub; `publish.py` knows the rules and is written so
 that any skill can hand it a document, a path and a description (FR-005). The session's

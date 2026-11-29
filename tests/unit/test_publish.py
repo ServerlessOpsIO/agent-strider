@@ -2,11 +2,11 @@
 
 import pytest
 
-import publish
+from common.session import publish
 from fake_github import ERROR_TEXT, Clock, FakeGitHub, app_for
 from common.github.app import Failed
-from session import render
-from session.record import Record
+from common.session import render
+from common.session.record import Record
 
 ORG = "ServerlessOpsIO"
 PATH = publish.DEFAULT_PATH

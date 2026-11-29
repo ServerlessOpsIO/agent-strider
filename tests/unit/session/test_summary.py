@@ -2,8 +2,8 @@
 
 import pytest
 
-from session import summary
-from session.record import Record
+from common.session import summary
+from common.session.record import Record
 
 
 @pytest.fixture

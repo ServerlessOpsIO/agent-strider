@@ -45,15 +45,15 @@ src/agent/            # The code that ships in the image
 ├── persona.md        # Who the agent is, and the rules that always hold
 ├── loader.py         # Reads and checks the skills when the agent starts
 ├── skills/           # One folder for each skill, in the Agent Skills format
-├── session/          # The session record, its tools, and the documents made from it
-├── publish.py        # What is STRIDEr's own about publishing a threat model
 └── Dockerfile        # arm64 image, non-root user, port 8080
 src/handlers/         # The Lambda functions of the Slack receiving service
 ├── ReceiveSlackEvent/    # function.py and the requirements.txt packaged with it
 ├── AnswerSlackMessage/
 └── CleanUpSlackMessage/
 src/common/           # Shared code. The three functions are packaged with it; the image
-                      # copies the package and the agent uses only common/github/
+                      # copies the package, and the agent uses the two parts below
+├── common/session/   # The threat modelling session: its record, its tools, the
+                      # documents made from it, and what is published of it
 └── common/github/    # Everything that talks to GitHub: the tools that read a public
                       # repository, acting as STRIDEr's app, and the steps of
                       # publishing a pull request
