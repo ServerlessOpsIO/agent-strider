@@ -31,6 +31,9 @@ enforces, and how to check that a change has not broken it. The feature is spec 
 - **To finish**, say so. STRIDEr says what it is about to post and posts on the next
   message, unless that message objects. An objection cancels it; ask again when ready.
 - **Changes after the end** are allowed, and each is marked in the model with †.
+- **When a session finishes it offers to open a pull request** that adds the model to a
+  repository you name, with a Backstage catalog entry beside it where the repository has a
+  component. See [Publishing to GitHub](11-publishing-to-github.md).
 - **It can read a repository** to check what you tell it: a public repository in
   `ServerlessOpsIO`, and only once someone has named it. It still asks you to describe the
   system first, and tells you what differs afterwards.

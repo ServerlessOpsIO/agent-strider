@@ -11,7 +11,8 @@
 - A session record kept in the agent's state, changed through 27 tools, from which a
   program lays out the written model.
 - Publishing a finished session's written model to a repository, as a pull request opened
-  by STRIDEr's own GitHub App, when a participant agrees. Off until the app is set up. See
+  by STRIDEr's own GitHub App, when a participant agrees, with a Backstage catalog entry for
+  the model beside it. Off until the app is set up. See
   [Publishing to GitHub](11-publishing-to-github.md).
 - Reading files from public repositories of one GitHub organisation, when a person names
   one.

@@ -100,7 +100,10 @@ def _publishing(record, publishing):
     if not record.finished:
         return [ABANDONED_NOT_PUBLISHED]
     lines = _lines("Published to GitHub:", [
-        f"{p['repository']} at {p['path']}: {p['url']}" for p in record["publications"]
+        f"{p['repository']} at {p['path']}: {p['url']}"
+        + (" (with a Backstage catalog entry)" if p.get("catalogEntry") == "included" else
+           " (no Backstage catalog entry)" if p.get("catalogEntry") else "")
+        for p in record["publications"]
     ])
     pending = record["pendingPublication"]
     if pending:

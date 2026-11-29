@@ -275,6 +275,9 @@ def _answer(agent, payload, prompt, log, now):
             log["publicationRepository"] = turn.publication["repository"]
         if turn.publication.get("number"):
             log["publicationPullRequest"] = turn.publication["number"]
+        if turn.publication.get("catalogEntry"):
+            # Whether a Backstage catalog entry went with it: "included", or the reason's key.
+            log["publicationCatalogEntry"] = turn.publication["catalogEntry"]
     log["inputTokens"], log["outputTokens"] = _token_usage(result)
 
     if prompts.is_quiet(text):

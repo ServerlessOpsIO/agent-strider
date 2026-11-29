@@ -10,7 +10,9 @@
 | `GitHubAppKeyStore` | `AWS::SecretsManager::Secret` | The private key of STRIDEr's GitHub App, filled at deployment from a GitHub secret. Made only where publishing is set up. Readable only by the agent. |
 
 The agent calls GitHub directly, over HTTPS: without a credential to read a public
-repository a participant names, and as its own app to open a pull request. See
+repository a participant names, and as its own app to open a pull request. As the app it
+also reads one more file of the repository it publishes to, the `catalog-info.yaml` at its
+root, to make a Backstage catalog entry for the model. It does not call Backstage. See
 [Publishing to GitHub](11-publishing-to-github.md).
 
 The stack deployed from `main` also has the Slack receiving service. A branch stack does not.
@@ -54,9 +56,11 @@ src/common/           # Shared code. The three functions are packaged with it; t
                       # copies the package, and the agent uses the two parts below
 ├── common/session/   # The threat modelling session: its record, its tools, the
                       # documents made from it, and what is published of it
-└── common/github/    # Everything that talks to GitHub: the tools that read a public
+├── common/github/    # Everything that talks to GitHub: the tools that read a public
                       # repository, acting as STRIDEr's app, and the steps of
                       # publishing a pull request
+└── common/backstage/ # Backstage's catalog format: reading a repository's component
+                      # and laying out a catalog entry. Knows nothing of GitHub
 data/handlers/        # Sample events and schemas for the functions' tests
 openapi.yaml          # The one route of the public address
 Pipfile               # Dependencies: the agent's in [packages]; test tools and what the

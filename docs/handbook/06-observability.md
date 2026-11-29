@@ -24,6 +24,7 @@ The agent writes one JSON record per request:
 | `repository`, `repositoryFilesRead` | When a repository was read: its name, and how many files. No path. |
 | `publication` | When a publication was attempted: how it ended. `opened`, `added`, `unchanged`, `pending` or `dropped`, or the reason it was refused. The reasons are listed in [Publishing to GitHub](11-publishing-to-github.md#when-a-publication-fails). |
 | `publicationRepository`, `publicationPullRequest` | The repository's name, and the pull request's number when there is one. No path, no title and no text. |
+| `publicationCatalogEntry` | Whether a Backstage catalog entry went with the model: `included`, or the reason there is none. The reasons are listed in [Publishing to GitHub](11-publishing-to-github.md#when-no-entry-is-written). Nothing read from a repository's catalog file, and no part of an entry. |
 
 Keep prompt and reply text out of the logs when you add fields: whatever reaches a log group
 may be forwarded to other systems. The same goes for people's names, what a tool was given

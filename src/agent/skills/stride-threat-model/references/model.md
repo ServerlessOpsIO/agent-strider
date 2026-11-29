@@ -31,7 +31,8 @@ when the system changes.
    message call `resolve_change`. The model and the facilitator's notes are then posted.
 4. When unsure whether they have said the session is finished, ask.
 5. When the finish tells you to, offer once to open a pull request on GitHub that adds
-   the written model to a repository, and say the path. Follow "Publishing to GitHub".
+   the written model to a repository, and say the path and that a Backstage catalog entry
+   comes with it where the repository has a component. Follow "Publishing to GitHub".
 
 ## After the session has ended
 

@@ -110,6 +110,30 @@ NOT_PUBLISHED = {
     "unavailable": "GitHub did not answer in time, or is limiting requests. Do not try again "
                    "yourself; say the person can ask again later.",
 }
+# What the model is told about the Backstage catalog entry of a publication. Each
+# sentence is fixed here and holds nothing read from a repository's catalog file
+# (specs/010-backstage-catalog-entry/contracts/catalog-entry.md).
+ENTRY_PATH = publish.ENTRY_PATH
+ENTRY_SAID = {
+    "included": "A Backstage catalog entry is included in the pull request, and the model will "
+                "appear in the catalog under its component after the merge. Say so.",
+    "not_default_path": "No Backstage catalog entry was added: one is added only when the model "
+                        "is at the default path. Say so.",
+    "no_catalog_file": "No Backstage catalog entry was added: the repository has no "
+                       "catalog-info.yaml at its root. Say so.",
+    "not_understood": "No Backstage catalog entry was added: the repository's catalog-info.yaml "
+                      "could not be understood. Say so.",
+    "no_component": "No Backstage catalog entry was added: the repository's catalog-info.yaml "
+                    "describes no component, or several and none with the repository's name. Say so.",
+    "not_allowed": "No Backstage catalog entry was added: the repository's component has no "
+                   "owner, or a name Backstage would not accept. Say so.",
+    "not_mine": f"No Backstage catalog entry was added: a file STRIDEr did not write is already "
+                f"at {ENTRY_PATH}, and it was left alone. Say so.",
+    "fault": "The Backstage catalog entry could not be made this time. Publishing again will "
+             "try again. Say so.",
+}
+ENTRY_KEPT = " The earlier catalog entry was left as it is and was not brought up to date."
+
 PLAIN_YES = (
     "On the next message call resolve_publication: confirmed true ONLY if that message plainly "
     "agrees and adds no condition, such as \"yes\", \"go ahead\" or \"publish it\". A question, "
@@ -616,8 +640,10 @@ class Turn:
                  "agree or name another." if len(read) == 1 else "Ask which repository.")
         return (
             "Then offer, once, to open a pull request on GitHub that adds the written model to "
-            f"a repository, at the path {publish.DEFAULT_PATH}; say the path. {which} Publish "
-            "nothing until a participant agrees; then call request_publication."
+            f"a repository, at the path {publish.DEFAULT_PATH}; say the path, and say that a "
+            "Backstage catalog entry is added with the model where the repository has a "
+            f"component. {which} Publish nothing until a participant agrees; then call "
+            "request_publication."
         )
 
     def _not_published(self, problem):
@@ -629,10 +655,10 @@ class Turn:
             sentence = sentence.format(link=problem.link or "")
         raise Refused(f"Nothing was published. {sentence} {STILL_HERE}")
 
-    def _reasons(self, session, found, path):
+    def _reasons(self, session, found, path, entry=None):
         """Return what must be said and agreed before publishing: (reasons, newly named, existing)."""
         reasons, new_names, existing = [], [], {}
-        if found.open_pull and found.unchanged:
+        if found.open_pull and found.unchanged and not publish.wants_entry(found, entry):
             # The open pull request already holds this very model, so nothing will be
             # written and there is nothing to agree to. This is also what a message
             # handled twice finds: the pull request its first handling opened.
@@ -704,8 +730,11 @@ class Turn:
             found = publish.survey(repo, path, document, publish.recogniser(session["system"]),
                                    publish.same_model)
             self.publication["repository"] = found.name
+            # Reading only: whether a catalog entry goes with the model. Nothing is written
+            # yet, and nothing read from the repository's catalog file is said or kept.
+            entry = publish.plan_entry(repo, found, session, path, self.today)
 
-            reasons, new_names, existing = self._reasons(session, found, path)
+            reasons, new_names, existing = self._reasons(session, found, path, entry)
             if set(reasons) - set(announced):
                 pending = session.set_pending_publication(
                     found.name, path, found.public, reasons, new_names, existing)
@@ -714,26 +743,34 @@ class Turn:
 
             outcome, number, url = publish.carry_out(
                 repo, found, path, document, publish.title(session),
-                publish.description(session, path),
-                publish.commit_message(session, new=True), publish.commit_message(session, new=False))
+                lambda included: publish.description(session, path, included, found.already_there),
+                publish.commit_message(session, new=True), publish.commit_message(session, new=False),
+                entry=entry, entry_messages=publish.entry_messages(session))
         except Failed as problem:
             self._not_published(problem)
 
         session.drop_pending_publication()
-        self.publication.update(outcome=outcome, number=number)
+        about_entry = publish.entry_outcome(found, entry)
+        self.publication.update(outcome=outcome, number=number, catalogEntry=about_entry)
+        said_of_entry = " " + ENTRY_SAID[about_entry] + (ENTRY_KEPT if entry.kept else "")
         if number is None:
             return (f"Nothing was written: {found.name} already holds this model at {path} on its "
-                    "default branch. Say so.")
+                    "default branch. Say so." + (said_of_entry if about_entry != "included" else ""))
         session.set_publication(found.name, path, publish.BRANCH, number, url, found.public,
-                                publish.names(session) if found.public else [])
+                                publish.names(session) if found.public else [],
+                                catalog_entry=about_entry, catalog_entry_kept=entry.kept)
         if outcome == publish.OPENED:
+            only_entry = " It adds the catalog entry alone; the model itself is unchanged." \
+                if found.already_there else ""
             return (f"Published. A pull request is open: {url} . Give the link, and say it awaits "
-                    "review by someone with rights on the repository. You have not merged anything.")
+                    "review by someone with rights on the repository. You have not merged anything."
+                    + only_entry + said_of_entry)
         if outcome == publish.ADDED:
             return (f"Published. The change was added to the pull request that was already open: "
-                    f"{url} . Give the link and say that you added to the existing pull request.")
+                    f"{url} . Give the link and say that you added to the existing pull request."
+                    + said_of_entry)
         return (f"Nothing was written: the model has not changed since it was last published. "
-                f"The pull request is {url} . Give the link and say so.")
+                f"The pull request is {url} . Give the link and say so." + said_of_entry)
 
     @_answers
     @_changes
