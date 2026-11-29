@@ -92,8 +92,14 @@ under `.github`, so it cannot change what they do. But they will run.
 
 ### 3. Give the deployment the client ID
 
-In `cfn-parameters.json`, set `GitHubAppClientId` to the client ID, in quotation marks.
-Commit that change.
+Store the client ID as a variable of this repository, named `X_GITHUB_APP_CLIENT_ID`. It is
+a variable and not a secret, because it is not secret:
+
+```bash
+gh variable set X_GITHUB_APP_CLIENT_ID --body "<the client ID>"
+```
+
+`cfn-parameters.json` passes it to the stack as `GitHubAppClientId`.
 
 ### 4. Store the key
 
@@ -102,7 +108,7 @@ file is downloaded. Store it as a secret of this repository, base64-encoded on o
 and then delete the file:
 
 ```bash
-base64 -i strider.private-key.pem | tr -d '\n' | gh secret set STRIDER_APP_PRIVATE_KEY
+base64 -i strider.private-key.pem | tr -d '\n' | gh secret set X_GITHUB_APP_PRIVATE_KEY_B64
 rm strider.private-key.pem
 ```
 
@@ -124,7 +130,7 @@ the next session.
 
 | Where | What |
 | --- | --- |
-| GitHub secret `STRIDER_APP_PRIVATE_KEY` | The only place it is put by hand |
+| GitHub secret `X_GITHUB_APP_PRIVATE_KEY_B64` | The only place it is put by hand |
 | Stack parameter `GitHubAppPrivateKey` | Hidden (`NoEcho`); passed by the deployment |
 | Secrets Manager secret `GitHubAppKeyStore` | What the agent reads, at most once in five minutes |
 
@@ -141,7 +147,7 @@ working. Then replace it as above. Look at what the app has done recently: its p
 requests and commits are listed under the app's name in each repository, and the
 organisation's audit log shows its activity.
 
-**To turn publishing off**: delete the secret, or set `GitHubAppClientId` to `""`, and run
+**To turn publishing off**: delete the secret or the variable, and run
 **Main**. The stack removes the secret and the agent's permission to read it.
 
 ## When a publication fails

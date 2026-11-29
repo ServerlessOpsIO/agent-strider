@@ -88,11 +88,13 @@ be tried and what happens if it turns out wrong.
 
 ### Decision 2: how the key reaches the agent
 
-- **Decision**: As the Slack secrets do (R6). A GitHub secret, `STRIDER_APP_PRIVATE_KEY`,
+- **Decision**: As the Slack secrets do (R6). A GitHub secret, `X_GITHUB_APP_PRIVATE_KEY_B64`,
   holds the key **base64-encoded on one line**; `cfn-parameters.json` passes it to a
   `NoEcho` parameter; the stack keeps it in a Secrets Manager secret that only the agent's
-  role may read (R7). The app's client ID is not secret and is a plain setting in
-  `cfn-parameters.json`. The agent reads the secret when it first needs it and keeps it for
+  role may read (R7). The app's client ID is not secret and is a repository variable,
+  `X_GITHUB_APP_CLIENT_ID`, which `cfn-parameters.json` passes on (the owner's choice,
+  2026-11-29; an unset variable is believed to give an empty parameter, as an unset secret
+  does). The agent reads the secret when it first needs it and keeps it for
   five minutes, so a replaced key is picked up by the deployment that brings it.
 - **Why base64**: a key file has line breaks, and this project's deployment cannot carry
   them. The deploy action writes all the parameters to a step's output as one line (R9),

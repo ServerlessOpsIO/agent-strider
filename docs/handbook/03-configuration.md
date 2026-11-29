@@ -48,8 +48,8 @@ was set on this repository when it was created.
 | `DnsZoneId` | `/org/dns/ZoneId` | Name of the Parameter Store parameter holding the hosted zone's ID |
 | `SlackSigningSecret` | `SLACK_SIGNING_SECRET` secret | The Slack signing secret. Hidden; kept in Secrets Manager by the stack. |
 | `SlackBotToken` | `SLACK_BOT_TOKEN` secret | The Slack bot token. Hidden; kept in Secrets Manager by the stack. |
-| `GitHubAppClientId` | `""` until the app exists | The client ID of STRIDEr's GitHub App. Not a secret. Empty turns publishing off. |
-| `GitHubAppPrivateKey` | `STRIDER_APP_PRIVATE_KEY` secret | The app's private key, base64 on one line. Hidden; kept in Secrets Manager by the stack. Unset turns publishing off. |
+| `GitHubAppClientId` | `X_GITHUB_APP_CLIENT_ID` variable | The client ID of STRIDEr's GitHub App. Not a secret, so it is a repository variable. Unset turns publishing off. |
+| `GitHubAppPrivateKey` | `X_GITHUB_APP_PRIVATE_KEY_B64` secret | The app's private key, base64 on one line. Hidden; kept in Secrets Manager by the stack. Unset turns publishing off. |
 
 These parameters have defaults in `template.yaml`. Add them to `cfn-parameters.json` to
 override one:
@@ -115,7 +115,7 @@ given.
 
 | Secret in the stack | From the GitHub secret | Read by | Used for |
 | --- | --- | --- | --- |
-| `GitHubAppKeyStore` | `STRIDER_APP_PRIVATE_KEY` | The agent | Proving to GitHub that it is the app |
+| `GitHubAppKeyStore` | `X_GITHUB_APP_PRIVATE_KEY_B64` | The agent | Proving to GitHub that it is the app |
 
 Creating the app, storing the key and replacing it are in
 [Publishing to GitHub](11-publishing-to-github.md).

@@ -91,9 +91,10 @@ first two changed the spec.
 2. **STRIDEr may move its own branch** (Decision 6), to open a clean pull request after an
    earlier one was merged or closed. Only when the branch holds nothing but STRIDEr's own
    commits. **FR-026 was reworded.** This is the one place STRIDEr rewrites anything.
-3. **The key is stored base64-encoded, in a GitHub secret named `STRIDER_APP_PRIVATE_KEY`**
+3. **The key is stored base64-encoded, in a GitHub secret named `X_GITHUB_APP_PRIVATE_KEY_B64`**
    (Decision 2). Base64 because a key file's line breaks may not survive the deployment;
-   that name because GitHub reserves names beginning `GITHUB_`.
+   that name, chosen by the owner, because GitHub reserves names beginning `GITHUB_`. The
+   client ID is the repository variable `X_GITHUB_APP_CLIENT_ID`.
 4. **No new package** (Decision 1). The two libraries needed are already in the image, and
    are now declared so that they cannot vanish in an upgrade.
 5. **STRIDEr's branch is recognised by GitHub marking its commits as the app's**

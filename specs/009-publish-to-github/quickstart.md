@@ -35,8 +35,9 @@ out. In outline:
 1. Create the app in `ServerlessOpsIO` with three permissions and no others: Contents, read
    and write; Pull requests, read and write; Metadata, read. No webhook.
 2. Install it only on the repositories a threat model belongs in.
-3. Make a key. Store it, base64-encoded, as the GitHub secret `STRIDER_APP_PRIVATE_KEY` of
-   this repository. Put the app's client ID in `cfn-parameters.json`.
+3. Make a key. Store it, base64-encoded, as the GitHub secret `X_GITHUB_APP_PRIVATE_KEY_B64` of
+   this repository. Store the app's client ID as the repository variable
+   `X_GITHUB_APP_CLIENT_ID`.
 4. Merge and let the **Main** workflow deploy.
 
 Expected: the stack has a secret for the key, and the deployment's log shows the key only

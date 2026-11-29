@@ -102,7 +102,7 @@ Parameters:
     Default: ''
 
   # The app's private key, base64-encoded on one line, from the GitHub secret
-  # STRIDER_APP_PRIVATE_KEY. NoEcho keeps it out of CloudFormation's console and
+  # X_GITHUB_APP_PRIVATE_KEY_B64. NoEcho keeps it out of CloudFormation's console and
   # API output. It is used once, to fill the Secrets Manager secret below.
   GitHubAppPrivateKey:
     Type: String
@@ -331,7 +331,7 @@ Resources:
     Type: AWS::SecretsManager::Secret
     Condition: PublishToGitHub
     Properties:
-      Description: "Private key of STRIDEr's GitHub App. Set by deployment from the GitHub secret STRIDER_APP_PRIVATE_KEY."
+      Description: "Private key of STRIDEr's GitHub App. Set by deployment from the GitHub secret X_GITHUB_APP_PRIVATE_KEY_B64."
       SecretString: !Ref GitHubAppPrivateKey
 
 
