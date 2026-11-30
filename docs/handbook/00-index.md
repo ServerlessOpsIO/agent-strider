@@ -20,14 +20,24 @@ current as the agent, its infrastructure and its workflows change.
 
 ## Reading in Backstage
 
-The component's `catalog-info.yaml` contains `backstage.io/techdocs-ref: dir:.`. A central
-GitHub Actions workflow builds and publishes the documentation from `docs/index.md` and the
-Markdown files in `docs/handbook/`. Open the component in the catalog and select **Docs**.
+The component's `catalog-info.yaml` contains `backstage.io/techdocs-ref: dir:.`. Two workflows
+in this repository build the documentation and publish it to the organisation's TechDocs
+store, where Backstage reads it:
 
-This repository intentionally has no `mkdocs.yml`: the central workflow generates the MkDocs
-configuration when it builds the site. The workflows in this repository do not build or publish
-documentation, and pushes that change only `docs/**` or `specs/**` do not run the agent's
-workflows.
+- **Techdocs - Docs** (`.github/workflows/techdocs-docs.yml`) builds everything under `docs/`
+  and publishes it as the documentation of this component. Open the component in the catalog
+  and select **Docs**.
+- **Techdocs - Specs** (`.github/workflows/techdocs-specs.yml`) builds each folder under
+  `specs/` that has a `spec.md`, and publishes it as the documentation of the entity in that
+  folder's `catalog-info.yaml`.
+
+Each runs when its own files change, on any branch, and can be run by hand. They need the
+repository or organisation variable `TECHDOCS_BUCKET`, and the same two account secrets the
+deployment uses.
+
+This repository intentionally has no `mkdocs.yml`: the workflow writes the MkDocs
+configuration when it builds the site. Pushes that change only `docs/**` or `specs/**` run
+these two workflows and not `Main` or `Branches`.
 
 ## Content review
 

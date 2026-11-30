@@ -10,10 +10,12 @@ publishing is not set up when asked.
 
 ## What STRIDEr does, and what it never does
 
-- It publishes **only the written model**. The facilitator's notes stay in Slack.
+- It publishes **only the written model**, and beside it a Backstage catalog entry for the
+  model (see "The catalog entry"). The facilitator's notes stay in Slack. A pull request
+  changes those two files and no other.
 - It publishes **only a finished session**: not one in progress, and not an abandoned one.
 - It **always opens a pull request**, from its own branch, `docs/threat-model`, into the
-  repository's default branch. The file goes to `docs/threat-models/index.md` unless a
+  repository's default branch. The file goes to `docs/threat-model/index.md` unless a
   participant gives another path.
 - It **writes nothing until a person agrees**. With several participants it says what it
   is about to do and acts on the next message unless it objects.
@@ -189,6 +191,111 @@ organisation's audit log shows its activity.
 **To turn publishing off**: delete the secret or the variable, and run
 **Main**. The stack removes the secret and the agent's permission to read it.
 
+## The catalog entry
+
+A model published at the default path, `docs/threat-model/index.md`, comes with a second
+file in the same pull request: `docs/threat-model/catalog-info.yaml`. Once the pull request
+is merged, Backstage reads it and the model appears in the catalog, tied to the component it
+is about.
+
+```yaml
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: "billing-threat-model"
+  title: "Threat model: Billing service"
+  description: "STRIDE threat model of Billing service, from a session on 2026-11-20"
+  annotations:
+    github.com/project-slug: "ServerlessOpsIO/billing"
+    backstage.io/source-location: "url:https://github.com/ServerlessOpsIO/billing/tree/main/docs/threat-model/"
+    backstage.io/techdocs-ref: "dir:."
+    serverlessops.io/threat-model-published: "2026-11-29"
+  tags:
+    - threat-model
+    - stride
+  links:
+    - url: "https://github.com/ServerlessOpsIO/billing/blob/main/docs/threat-model/index.md"
+      title: "Threat model"
+      icon: docs
+spec:
+  type: doc-threat-model
+  owner: "group:payments-team"
+  system: "payments"
+  dependsOn:
+    - "component:default/billing"
+```
+
+- **It holds no names.** No participant, nobody who decided anything, and no count of
+  threats. Those are in the model. The description gives the day the session started, and
+  the last annotation the day the model was last published.
+- **Its owner, system and component are the repository's own.** STRIDEr reads the
+  `catalog-info.yaml` at the repository's root, takes the name, namespace, owner and system
+  of the `Component` in it, and checks each against what Backstage allows. Nothing else in
+  that file is used, and none of it is shown to the model that drives STRIDEr or logged.
+  With several components, the one named as the repository is used.
+- **It needs no agreement of its own, and cannot be declined.** It travels with the model.
+  A reviewer who does not want it removes the file from the pull request.
+- **The file is STRIDEr's to write.** It is laid out afresh at every publication, so an edit
+  made to it by hand is replaced; the pull request shows what would go. Put anything else
+  you want beside a model in the catalog on the repository's component. STRIDEr never
+  changes the root `catalog-info.yaml`, and never replaces a catalog file it did not write.
+- **Publishing again keeps it current**, in the same pull request as the model. If the
+  default branch already holds the model and has no entry, publishing again opens a pull
+  request for the entry alone.
+
+### When no entry is written
+
+The model is always published. STRIDEr says why there is no entry, and the pull request's
+description says only that none is included.
+
+| STRIDEr says | The log's `publicationCatalogEntry` | What to do |
+| --- | --- | --- |
+| One is added only at the default path | `not_default_path` | Publish without giving a path, if you want an entry |
+| The repository has no `catalog-info.yaml` at its root | `no_catalog_file` | Add one, with a `Component` |
+| The repository's `catalog-info.yaml` could not be understood | `not_understood` | It is not valid, is over 100,000 characters, or is not a catalog file |
+| It describes no component, or several and none with the repository's name | `no_component` | Add a `Component`, or name one as the repository is named |
+| The component has no owner, or a name Backstage would not accept | `not_allowed` | Give it an owner. A component's name must also leave room for `-threat-model` within 63 characters |
+| A file STRIDEr did not write is already there | `not_mine` | Move or remove the file at `docs/threat-model/catalog-info.yaml` |
+| It could not be made this time | `fault` | Publish again |
+
+When an entry was published earlier and none can be made now, the earlier one is left
+exactly as it is, and STRIDEr says it was not brought up to date.
+
+### What Backstage must be told
+
+Backstage reads catalog files only where it has been told to look. This is configured in
+the `backstage-app` repository, not here. For each organisation whose repositories models
+are published to, add a discovery provider beside the one for specs:
+
+```yaml
+serverlessOpsIOThreatModels:
+  organization: 'ServerlessOpsIO'
+  catalogPath: '/docs/threat-model/catalog-info.yaml'
+  filters:
+    branch: 'main'
+  schedule:
+    frequency: { minutes: 30 }
+    timeout: { minutes: 3 }
+```
+
+Until that is deployed, entries are written and not found. Nothing breaks.
+
+**When a merged entry does not appear**, check in this order:
+
+1. Wait 30 minutes: that is how often Backstage looks.
+2. The provider exists in the deployed Backstage configuration, for this organisation.
+3. The repository's default branch is the one the provider's `filters.branch` names. An
+   entry in a repository whose default branch has another name is never found.
+4. Backstage's catalog shows no processing error for the file. Search the catalog's
+   unprocessed entities for the repository's name.
+5. No other entity is already named `<component>-threat-model`. Two repositories whose
+   components have the same name give entries of the same name, and Backstage keeps one.
+
+**The entry's own Docs tab is empty.** Documentation here is built by workflows in each
+repository, and none publishes a site for a threat model's entity. The model is still
+readable in Backstage as a page of its component's documentation, in any repository that
+runs the **Techdocs - Docs** workflow, and through the entry's link to GitHub.
+
 ## When a publication fails
 
 STRIDEr says why in plain words, stops, and does not try again by itself. The model is
@@ -237,5 +344,8 @@ looked at on the first real publication:
 | One publication, from its first check to its last write | 45 seconds | `src/common/common/github/app.py` |
 | Between two writes | 1 second, never in parallel | `src/common/common/github/app.py` |
 | A path | 200 characters, ending `.md`, not under `.github` or `.git` | `src/common/common/github/pulls.py` |
+| Files changed by one publication | The model, and its catalog entry | `src/common/common/github/pulls.py` |
+| A repository's `catalog-info.yaml` that is read | 100,000 characters, 50 entities | `src/common/common/backstage/catalog.py` |
+| A component's name, to get an entry | 50 characters | `src/common/common/backstage/catalog.py` |
 | Open pull requests from STRIDEr in one repository | 1 | The branch has one name |
 | The system's name in a title and a commit message | 60 characters | `src/common/common/session/publish.py` |

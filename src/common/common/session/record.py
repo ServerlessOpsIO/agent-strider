@@ -154,6 +154,11 @@ class Record:
             data["publications"] = []
         if not isinstance(data.get("pendingPublication"), dict):
             data["pendingPublication"] = None
+        for publication in data["publications"]:
+            # A publication recorded before catalog entries existed has neither of these.
+            if isinstance(publication, dict):
+                publication.setdefault("catalogEntry", None)
+                publication.setdefault("catalogEntryKept", False)
         return cls(data)
 
     def to_dict(self):
@@ -609,8 +614,14 @@ class Record:
                 return publication
         return None
 
-    def set_publication(self, repository, path, branch, number, url, public, warned_names):
-        """Record a publication, in place of any earlier one to the same repository and path."""
+    def set_publication(self, repository, path, branch, number, url, public, warned_names,
+                        catalog_entry=None, catalog_entry_kept=False):
+        """Record a publication, in place of any earlier one to the same repository and path.
+
+        catalog_entry says how its Backstage catalog entry stood: "included", or
+        the reason there is none. catalog_entry_kept says an earlier entry was
+        there and was left as it is.
+        """
         self.data["publications"] = [
             p for p in self.data["publications"]
             if not (p["repository"].lower() == repository.lower() and p["path"] == path)
@@ -619,6 +630,7 @@ class Record:
             "repository": repository, "path": path, "branch": branch, "number": number,
             "url": url, "public": bool(public), "warnedNames": list(warned_names),
             "publishedOnTurn": self.data["turn"],
+            "catalogEntry": catalog_entry, "catalogEntryKept": bool(catalog_entry_kept),
         }
         self.data["publications"].append(publication)
         return publication

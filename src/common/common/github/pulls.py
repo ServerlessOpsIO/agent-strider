@@ -82,6 +82,23 @@ class Survey:
     branch_exists: bool = False
     branch_file_sha: str = ""      # the file on STRIDEr's branch, when a pull request is open
     unchanged: bool = False        # the open pull request already holds this document
+    kept: str = ""                 # what `keep` took from the document already held, when it is the same
+    # The companion file, when one was asked about. Where it would be written is the
+    # app's branch when a pull request is open, and otherwise the default branch,
+    # which a new branch starts from.
+    companion: str = ""            # "nothing", "mine", "other" or "fault"; "" when none was asked about
+    companion_text: str = ""       # its text, only when it is the app's own
+    companion_sha: str = ""
+    companion_written: str = ""    # set by carry_out: "written", "unchanged", "fault" or ""
+
+
+@dataclass
+class Companion:
+    """A second file published beside a document. It never decides whether the document is published."""
+
+    path: str
+    mine: object    # mine(text) says whether a file already there is the app's own to replace
+    same: object    # same(a, b) says whether two versions are the same for the purpose of publishing
 
 
 def _quote(path):
@@ -121,12 +138,31 @@ def _is_strider(repo, base, branch):
     )
 
 
-def survey(repo, branch, path, document, recognise, same):
+def _look_at_companion(repo, found, companion, ref):
+    """Note what is at the companion's place. A failure is noted, never raised."""
+    try:
+        kind, text, sha = _file(repo, companion.path, ref)
+    except Failed:
+        found.companion = "fault"
+        return
+    if kind == "nothing":
+        found.companion = "nothing"
+    elif kind == "file" and companion.mine(text):
+        found.companion, found.companion_text, found.companion_sha = "mine", text, sha
+    else:
+        found.companion = "other"  # Its text is not kept: it is not the app's.
+
+
+def survey(repo, branch, path, document, recognise, same, companion=None, keep=None):
     """Read what is there, without writing. Raises Failed when publishing cannot go on.
 
     recognise(text) says what a file is: None when it is not this kind of
     document, else ("same" or "other", what it is of). same(a, b) says whether
-    two documents are the same for the purpose of publishing.
+    two documents are the same for the purpose of publishing. keep(text), when
+    given, takes something from a document already held that is the same.
+
+    companion, when given, is a second file to publish beside the document.
+    Nothing about it can make this raise.
     """
     repo.connect()
     _, about = repo.get("")
@@ -158,6 +194,8 @@ def survey(repo, branch, path, document, recognise, same):
         found.at_path, found.other = what[0], (what[1] if what[0] == "other" else "")
         found.base_file_sha = sha
         found.already_there = what[0] == "same" and same(text, document)
+        if found.already_there and keep:
+            found.kept = keep(text)
 
     head = urllib.parse.quote(f"{repo.app.org}:{branch}", safe="")
     _, pulls = repo.get(f"/pulls?head={head}&state=all&per_page=100")
@@ -171,7 +209,10 @@ def survey(repo, branch, path, document, recognise, same):
         if (pull.get("user") or {}).get("login") != repo.bot:
             raise Failed("branch_not_mine")
         _, files = repo.get(f"/pulls/{pull['number']}/files?per_page=100")
-        if path not in [f.get("filename") for f in files or []]:
+        changed = [f.get("filename") for f in files or []]
+        # A pull request may change the companion alone, when the default branch
+        # already holds the document. It is this path's all the same.
+        if path not in changed and not (companion and companion.path in changed):
             raise Failed("other_path_open", link=pull["html_url"])
         found.open_pull = _pull(pull)
         kind, text, sha = _file(repo, path, branch)
@@ -179,12 +220,18 @@ def survey(repo, branch, path, document, recognise, same):
             raise Failed("branch_not_mine")
         found.branch_file_sha = sha
         found.unchanged = same(text, document)
+        if found.unchanged and keep:
+            found.kept = keep(text)
+        if companion:
+            _look_at_companion(repo, found, companion, branch)
         return found
 
     if found.branch_exists and not _is_strider(repo, base, branch):
         raise Failed("branch_not_mine")
     if pulls and pulls[0].get("state") == "closed" and not pulls[0].get("merged_at"):
         found.closed_pull = _pull(pulls[0])
+    if companion:
+        _look_at_companion(repo, found, companion, base)
     return found
 
 
@@ -203,24 +250,78 @@ def _put(repo, branch, path, document, message, sha):
     repo.write("PUT", f"/contents/{_quote(path)}", body, accept=(200, 201))
 
 
-def carry_out(repo, branch, found, path, document, title, description, add_message, update_message):
+def wants_companion(found, companion, content):
+    """Say whether the companion would be written: it is given, its place is free or the app's, and it differs."""
+    if not companion or content is None or found.companion not in ("nothing", "mine"):
+        return False
+    return found.companion == "nothing" or not companion.same(found.companion_text, content)
+
+
+def _put_companion(repo, branch, found, companion, content, messages, fresh):
+    """Write the companion, after the document. A failure is noted on `found`, never raised.
+
+    fresh says the branch was just made or moved, so what the survey saw on the
+    default branch is what is there now.
+    """
+    try:
+        if fresh:
+            kind, text, sha = _file(repo, companion.path, branch)
+            if kind == "file" and not companion.mine(text):
+                kind = "other"
+        else:
+            kind, text, sha = ("file" if found.companion == "mine" else "nothing",
+                               found.companion_text, found.companion_sha)
+        if kind not in ("file", "nothing"):
+            found.companion_written = ""
+            return
+        if kind == "file" and companion.same(text, content):
+            found.companion_written = "unchanged"
+            return
+        _put(repo, branch, companion.path, content, messages[1] if kind == "file" else messages[0], sha)
+        found.companion_written = "written"
+    except Failed:
+        found.companion_written = "fault"
+
+
+def _describe(description, found):
+    """Return the description, which may depend on whether the companion is in the pull request."""
+    if callable(description):
+        return description(found.companion_written in ("written", "unchanged"))
+    return description
+
+
+def carry_out(repo, branch, found, path, document, title, description, add_message, update_message,
+              companion=None, companion_content=None, companion_messages=("", "")):
     """Publish, from what `survey` just found. Return (outcome, number, address).
 
     Called only after a person has agreed. The number and address are None when
     nothing was written because the default branch already holds the document.
+
+    The document is written first and the companion after it, in a commit of its
+    own, so that nothing about the companion can hold the document back. What
+    became of the companion is left on `found.companion_written`. description
+    may be a function of whether the companion is in the pull request.
     """
     if found.base == branch:
         raise Failed("branch_not_mine")
+    wants = wants_companion(found, companion, companion_content)
+    if companion and companion_content is not None and found.companion == "mine" and not wants:
+        found.companion_written = "unchanged"
 
     if found.open_pull:
-        if found.unchanged:
+        if found.unchanged and not wants:
             return UNCHANGED, found.open_pull["number"], found.open_pull["url"]
-        _put(repo, branch, path, document, update_message, found.branch_file_sha)
+        if not found.unchanged:
+            _put(repo, branch, path, document, update_message, found.branch_file_sha)
+        if wants:
+            _put_companion(repo, branch, found, companion, companion_content, companion_messages, False)
+        if found.unchanged and found.companion_written != "written":
+            return UNCHANGED, found.open_pull["number"], found.open_pull["url"]
         repo.write("PATCH", f"/pulls/{found.open_pull['number']}",
-                   {"title": title, "body": description}, accept=(200,))
+                   {"title": title, "body": _describe(description, found)}, accept=(200,))
         return ADDED, found.open_pull["number"], found.open_pull["url"]
 
-    if found.already_there:
+    if found.already_there and not wants:
         return UNCHANGED, None, None
 
     if found.branch_exists:
@@ -235,14 +336,24 @@ def carry_out(repo, branch, found, path, document, title, description, add_messa
             # It appeared since the survey, and is not STRIDEr's.
             raise Failed("branch_not_mine")
 
-    kind, text, sha = _file(repo, path, branch)
-    if kind == "folder":
-        raise Failed("bad_path", detail="folder")
-    if kind != "file" or text != document:
-        _put(repo, branch, path, document, update_message if kind == "file" else add_message, sha)
+    wrote = False
+    if not found.already_there:
+        kind, text, sha = _file(repo, path, branch)
+        if kind == "folder":
+            raise Failed("bad_path", detail="folder")
+        if kind != "file" or text != document:
+            _put(repo, branch, path, document, update_message if kind == "file" else add_message, sha)
+        wrote = True
+    if wants:
+        _put_companion(repo, branch, found, companion, companion_content, companion_messages, True)
+        wrote = wrote or found.companion_written == "written"
+    if not wrote:
+        # Only the companion was to be written, and it could not be. There is nothing to open.
+        return UNCHANGED, None, None
 
     status, pull = repo.write(
-        "POST", "/pulls", {"title": title, "head": branch, "base": found.base, "body": description},
+        "POST", "/pulls",
+        {"title": title, "head": branch, "base": found.base, "body": _describe(description, found)},
         accept=(201, 422))
     if status == 422:
         # One was opened since the survey: use it.

@@ -552,6 +552,7 @@ def test_a_publication_is_known_by_its_repository_and_path_whatever_the_case():
     assert s.publication("billing", "docs/a.md") == {
         "repository": "Billing", "path": "docs/a.md", "branch": "docs/threat-model", "number": 4,
         "url": "https://x/4", "public": True, "warnedNames": ["Ana Souza"], "publishedOnTurn": s["turn"],
+        "catalogEntry": None, "catalogEntryKept": False,
     }
     assert s.publication("billing", "docs/A.md") is None
     assert s.publication("other", "docs/a.md") is None
@@ -594,3 +595,22 @@ def test_publications_are_put_back_with_the_record_for_a_repeated_message():
     rec.begin_message(state, "m1")
     again = rec.load(state)
     assert again["publications"] == [] and again["pendingPublication"] is None
+
+
+def test_a_publication_records_how_its_catalog_entry_stood():
+    s = ended()
+    s.set_publication("billing", "docs/a.md", "b", 4, "u", False, [], catalog_entry="included")
+    assert (s["publications"][0]["catalogEntry"], s["publications"][0]["catalogEntryKept"]) == ("included", False)
+    s.set_publication("billing", "docs/a.md", "b", 4, "u", False, [], catalog_entry="no_component",
+                      catalog_entry_kept=True)
+    assert (s["publications"][0]["catalogEntry"], s["publications"][0]["catalogEntryKept"]) == ("no_component", True)
+
+
+def test_a_publication_recorded_before_catalog_entries_reads_as_having_neither():
+    s = ended()
+    s.set_publication("billing", "docs/a.md", "b", 4, "u", False, [])
+    old = s.to_dict()
+    del old["publications"][0]["catalogEntry"], old["publications"][0]["catalogEntryKept"]
+    again = Record.from_dict(old)
+    assert again["publications"][0]["catalogEntry"] is None
+    assert again["publications"][0]["catalogEntryKept"] is False

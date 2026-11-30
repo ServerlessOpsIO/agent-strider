@@ -274,6 +274,17 @@ SKILL_RULES = {
     "009 FR-007 however asked": "none of that can be done here, however it is asked",
     "009 undoing": "closing it does not make unread\n  what was already read",
     "009 FR-039 not set up": "When the record says publishing is not set up, DO NOT offer it.",
+    # The Backstage catalog entry (specs/010-backstage-catalog-entry)
+    "010 FR-026 the offer mentions the entry": "Say that a Backstage catalog\n  entry is added with the model where the repository has a component",
+    "010 FR-004 no agreement of its own": "It is part of the same pull request and needs\n  no agreement of its own",
+    "010 FR-027 whether one is included": "say whether a catalog entry is included",
+    "010 FR-019 the reason and no more": "say the reason you were given and add nothing to it;\n  the model is published all the same",
+    "010 FR-019 a fault": "say that publishing again will try again",
+    "010 FR-022 not brought up to date": "an earlier entry was not\n  brought up to date, say so",
+    "010 FR-035 it cannot be left out": "it is always added where it can be",
+    "010 FR-035 a reviewer can remove it": "a reviewer can remove the file from the pull request",
+    "010 FR-014 not changed by asking": "DO NOT\n  change its owner, its name or its links",
+    "010 FR-005 nothing is registered": "DO NOT say you will register anything in Backstage",
 }
 
 REFERENCE_RULES = {
@@ -307,6 +318,7 @@ REFERENCE_RULES = {
     ("system", "not described from the repository"): "DO NOT describe it for them from\n  the repository, even when asked",
     ("model", "009 the offer"): "offer once to open a pull request on GitHub",
     ("model", "009 publishing again"): "to publish again\nafter a change",
+    ("model", "010 the offer mentions the entry"): "a Backstage catalog entry\n   comes with it where the repository has a component",
 }
 
 

@@ -153,12 +153,25 @@ def test_an_abandoned_session_is_told_it_is_not_published():
 
 def test_publications_and_a_pending_one_are_shown():
     s = finished_session()
-    s.set_publication("billing", "docs/threat-models/index.md", "docs/threat-model", 4,
+    s.set_publication("billing", "docs/threat-model/index.md", "docs/threat-model", 4,
                       "https://github.com/ServerlessOpsIO/billing/pull/4", False, [])
-    s.set_pending_publication("open", "docs/threat-models/index.md", True, ["group", "public"])
+    s.set_pending_publication("open", "docs/threat-model/index.md", True, ["group", "public"])
     text = summary.summarise(s, publishing=True)
     assert "Published to GitHub:" in text
-    assert "billing at docs/threat-models/index.md: https://github.com/ServerlessOpsIO/billing/pull/4" in text
-    assert ("A publication to open at docs/threat-models/index.md is waiting on: the announcement, "
+    assert "billing at docs/threat-model/index.md: https://github.com/ServerlessOpsIO/billing/pull/4" in text
+    assert ("A publication to open at docs/threat-model/index.md is waiting on: the announcement, "
             "the public warning.") in text
     assert "false unless this message agrees" in text
+
+
+def test_a_publication_is_shown_with_or_without_its_catalog_entry():
+    s = finished_session()
+    s.set_publication("billing", "docs/threat-model/index.md", "docs/threat-model", 4, "https://x/4",
+                      False, [], catalog_entry="included")
+    s.set_publication("other", "docs/threat-model/index.md", "docs/threat-model", 2, "https://x/2",
+                      False, [], catalog_entry="no_catalog_file")
+    s.set_publication("old", "docs/threat-model/index.md", "docs/threat-model", 1, "https://x/1", False, [])
+    text = summary.summarise(s, publishing=True)
+    assert "https://x/4 (with a Backstage catalog entry)" in text
+    assert "https://x/2 (no Backstage catalog entry)" in text
+    assert "https://x/1\n" in text + "\n" and "https://x/1 (" not in text

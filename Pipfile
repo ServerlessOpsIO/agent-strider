@@ -13,6 +13,8 @@ aws-opentelemetry-distro = "==0.22.0"
 # the packages above; they are declared so that an upgrade cannot remove them.
 pyjwt = "==2.15.1"
 cryptography = "==50.0.2"
+# Reading a repository's catalog-info.yaml. Also already in the image.
+pyyaml = "==6.0.3"
 
 # Tools for tests and scripts, and what the Lambda functions in src/handlers
 # import. These are not installed in the image. Each function's own
@@ -21,7 +23,6 @@ cryptography = "==50.0.2"
 [dev-packages]
 pytest = "==9.2.0"
 boto3 = "*"
-pyyaml = "==6.0.3"
 jsonschema = "==4.26.0"
 aws-lambda-powertools = "==3.40.0"
 slack-sdk = "==3.47.0"
