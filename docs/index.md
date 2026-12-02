@@ -1,6 +1,6 @@
 # Documentation
 
-slack-ai-agent / agent-strider
+engineering-agents / agent-strider
 
 AWS AgentCore agents for engineering tasks
 
