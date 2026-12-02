@@ -1,5 +1,5 @@
 {
-  "org:domain": "sandbox",
+  "org:domain": "platform",
   "org:system": "slack-ai-agent",
   "org:component": $env.GITHUB_REPOSITORY_NAME_PART_SLUG_CS
 }

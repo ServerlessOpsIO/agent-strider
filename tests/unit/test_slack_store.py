@@ -28,7 +28,7 @@ class FakeGh:
         return SimpleNamespace(returncode=0, stdout="", stderr="")
 
 
-def make_store(gh, token=STORE_TOKEN, repository="ServerlessOpsIO/engineering-agents"):
+def make_store(gh, token=STORE_TOKEN, repository="ServerlessOpsIO/agent-strider"):
     return Store(repository, token, runner=gh, sleep=lambda seconds: None)
 
 
@@ -38,7 +38,7 @@ def test_a_secret_is_written_with_its_value_on_standard_input():
     run = gh.runs[0]
     assert run["command"] == [
         "gh", "secret", "set", "SLACK_SIGNING_SECRET",
-        "--repo", "ServerlessOpsIO/engineering-agents",
+        "--repo", "ServerlessOpsIO/agent-strider",
     ]
     assert run["input"] == SECRET_VALUE
     assert SECRET_VALUE not in " ".join(run["command"])

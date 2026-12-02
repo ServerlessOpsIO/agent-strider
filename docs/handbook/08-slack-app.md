@@ -46,7 +46,7 @@ app managed by the pipeline. Four steps are done by hand; the reason is given fo
       the repository secret `SLACK_SERVICE_TOKEN`:
 
       ```bash
-      gh secret set SLACK_SERVICE_TOKEN --repo ServerlessOpsIO/engineering-agents
+      gh secret set SLACK_SERVICE_TOKEN --repo ServerlessOpsIO/agent-strider
       ```
 
    The token belongs to you, does not expire, and can do anything the Slack CLI can do as
@@ -58,7 +58,7 @@ app managed by the pipeline. Four steps are done by hand; the reason is given fo
    `create` action uses it, to store the new app's ID and secrets.
    1. In GitHub, open **Settings**, **Developer settings**, **Personal access tokens**,
       **Fine-grained tokens**, and generate a token.
-   2. Resource owner: `ServerlessOpsIO`. Repository access: only `engineering-agents`.
+   2. Resource owner: `ServerlessOpsIO`. Repository access: only `agent-strider`.
    3. Repository permissions: **Secrets: Read and write** and **Variables: Read and write**.
       Nothing else.
    4. Choose an expiry date and put a reminder in your calendar for a week before it.
@@ -182,7 +182,7 @@ removed permission until it is next installed is not yet known; see issue #7.
 ## Supplying the event delivery address
 
 The address is set: it is the receiving service's,
-`https://engineering-agents.sandbox.serverlessops.io/slack/events`. These steps apply if it
+`https://strider.agents.platform.serverlessops.io/slack/events`. These steps apply if it
 is ever emptied and put back, or changed.
 
 1. Set `event_request_url` in `slack/settings.json` to the service's `https://` address.

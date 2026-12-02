@@ -8,7 +8,7 @@ import pytest
 from common import agentcore
 from common.agentcore import AgentFailed
 
-ARN = 'arn:aws:bedrock-agentcore:us-east-1:012345678910:runtime/engineering_agents_main-abc123'
+ARN = 'arn:aws:bedrock-agentcore:us-east-1:012345678910:runtime/agent_strider_main-abc123'
 SESSION = 'slack-T0123ABCD-C0123ABCDEF-1731790000-111111'
 
 

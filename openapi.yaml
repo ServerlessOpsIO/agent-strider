@@ -1,7 +1,7 @@
 ---
 openapi: 3.0.3
 info:
-  title: engineering-agents
+  title: agent-strider
   description: |
     Receives events from Slack for the STRIDEr Slack app. Slack is the only
     caller. See docs/handbook/09-slack-messaging.md.

@@ -4,7 +4,7 @@
   "httpMethod": "POST",
   "headers": {
     "Content-Type": "application/json",
-    "Host": "engineering-agents.sandbox.serverlessops.io",
+    "Host": "strider.agents.platform.serverlessops.io",
     "User-Agent": "Slackbot 1.0 (+https://api.slack.com/robots)",
     "X-Slack-Request-Timestamp": "1731790000",
     "X-Slack-Signature": "v0=0000000000000000000000000000000000000000000000000000000000000000"
