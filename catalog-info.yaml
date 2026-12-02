@@ -11,4 +11,4 @@ spec:
   type: ai-agent
   lifecycle: production
   owner: group:00gjdgxs1ur6lsu
-  system: system:slack-ai-agent
+  system: system:engineering-agents

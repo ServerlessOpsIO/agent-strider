@@ -1,6 +1,6 @@
 {
     "Domain": "platform",
-    "System": "slack-ai-agent",
+    "System": "engineering-agents",
     "Component": $env.GITHUB_REPOSITORY_NAME_PART_SLUG_CS,
     "CodeBranch": $env.GITHUB_REF_SLUG_CS,
     "ContainerRepo": $secrets.AWS_ECR_REPO,
