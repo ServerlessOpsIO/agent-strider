@@ -5,10 +5,10 @@ from setuptools import setup, find_packages
 setup(
     name='common',
     version='0.0.1',
-    description='engineering-agents common code',
+    description='agent-strider common code',
     license='MIT',
     packages=find_packages(exclude=['tests.*', 'tests']),
-    keywords="engineering-agents service",
+    keywords="agent-strider service",
     python_requires='>=3.14',
     include_package_data=True,
     # boto3 is left out on purpose. The front door uses the copy in the Lambda

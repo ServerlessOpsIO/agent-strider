@@ -117,7 +117,7 @@ class Run:
             "SLACK_GHA_STORE_TOKEN": STORE_TOKEN,
             "SLACK_APP_ID": "A0OLD",
             "SLACK_BOT_TOKEN": BOT_TOKEN,
-            "GITHUB_REPOSITORY": "ServerlessOpsIO/engineering-agents",
+            "GITHUB_REPOSITORY": "ServerlessOpsIO/agent-strider",
             "GITHUB_ACTIONS": "true",
             "GITHUB_STEP_SUMMARY": str(self.summary_file),
             "GITHUB_OUTPUT": str(self.output_file),
@@ -352,7 +352,7 @@ def test_apply_does_not_call_slacks_added_defaults_a_change(run):
     assert "outside the pipeline" not in run.summary
 
 
-ADDRESS = "https://engineering-agents.sandbox.serverlessops.io/slack/events"
+ADDRESS = "https://strider.agents.platform.serverlessops.io/slack/events"
 EVENTS = ["app_mention", "message.im", "message.channels", "message.groups"]
 
 

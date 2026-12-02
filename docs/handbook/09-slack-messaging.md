@@ -49,8 +49,8 @@ feature.
                ▼                                              │ 6. reactions.add (eyes)
   ┌──────────────────────────┐                                │    conversations.replies
   │ API Gateway (REST)       │                                │      (channel thread
-  │ engineering-agents       │                                │       replies only)
-  │ .sandbox.serverlessops.io│                                │ 8. chat.postMessage
+  │ strider.agents           │                                │       replies only)
+  │.platform.serverlessops.io│                                │ 8. chat.postMessage
   │ throttle 5/s, access log │                                │    reactions.remove
   └────────────┬─────────────┘                                │
                │ 2. invoke                                    │
@@ -205,7 +205,7 @@ GitHub is the only place the secrets are kept by hand. To replace one:
    out of your shell history:
 
    ```bash
-   gh secret set SLACK_BOT_TOKEN --repo ServerlessOpsIO/engineering-agents
+   gh secret set SLACK_BOT_TOKEN --repo ServerlessOpsIO/agent-strider
    ```
 
    The other is `SLACK_SIGNING_SECRET`.
@@ -290,7 +290,7 @@ To stop STRIDEr answering without removing anything:
 
 To connect it again, put the address back and merge, then verify the address in Slack
 again as in step 3 of the first-time setup. The address does not change when the stack is
-rebuilt: it is `https://engineering-agents.sandbox.serverlessops.io/slack/events`.
+rebuilt: it is `https://strider.agents.platform.serverlessops.io/slack/events`.
 
 ## Limits
 

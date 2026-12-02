@@ -1,27 +1,27 @@
 apiVersion: backstage.io/v1alpha1
 kind: Resource
 metadata:
-  name: engineering-agents-spec-001
+  name: agent-strider-spec-001
   title: "001 - Agent invocation"
   description: "As a caller I'd like to send the agent a prompt and get a reply, with unusable prompts refused and failures reported clearly"
   annotations:
-    github.com/project-slug: ServerlessOpsIO/engineering-agents
+    github.com/project-slug: ServerlessOpsIO/agent-strider
     serverlessops.io/spec-dir: specs/001-agent-invocation
     serverlessops.io/spec-number: "001"
     serverlessops.io/spec-issue: "1"
     serverlessops.io/spec-type: "feature"
-    backstage.io/source-location: url:https://github.com/ServerlessOpsIO/engineering-agents/tree/main/specs/001-agent-invocation/
+    backstage.io/source-location: url:https://github.com/ServerlessOpsIO/agent-strider/tree/main/specs/001-agent-invocation/
     backstage.io/techdocs-ref: dir:.
   tags:
     - speckit
   links:
-    - url: https://github.com/ServerlessOpsIO/engineering-agents/blob/main/specs/001-agent-invocation/spec.md
+    - url: https://github.com/ServerlessOpsIO/agent-strider/blob/main/specs/001-agent-invocation/spec.md
       title: Specification
       icon: docs
-    - url: https://github.com/ServerlessOpsIO/engineering-agents/blob/main/specs/001-agent-invocation/plan.md
+    - url: https://github.com/ServerlessOpsIO/agent-strider/blob/main/specs/001-agent-invocation/plan.md
       title: Implementation plan
       icon: docs
-    - url: https://github.com/ServerlessOpsIO/engineering-agents/issues/1
+    - url: https://github.com/ServerlessOpsIO/agent-strider/issues/1
       title: Spec tracking issue
       icon: github
 spec:
@@ -29,4 +29,4 @@ spec:
   owner: group:00gjdgxs1ur6lsu
   system: slack-ai-agent
   dependsOn:
-    - component:default/engineering-agents
+    - component:default/agent-strider

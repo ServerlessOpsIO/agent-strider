@@ -1,4 +1,4 @@
-# slack-ai-agent / engineering-agents
+# slack-ai-agent / agent-strider
 
 AWS AgentCore agents for engineering tasks
 
@@ -42,7 +42,7 @@ sam validate --lint
 
 ```bash
 export AGENT_RUNTIME_ARN=$(aws cloudformation describe-stacks \
-  --stack-name engineering-agents-main \
+  --stack-name agent-strider-main \
   --query "Stacks[0].Outputs[?OutputKey=='AgentRuntimeArn'].OutputValue" --output text)
 
 uv run --with boto3 scripts/invoke.py "What can you do?"

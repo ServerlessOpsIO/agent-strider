@@ -22,7 +22,8 @@ Do these once before the first deployment.
    `SLACK_BOT_TOKEN` must exist before the stack that answers Slack is deployed. The Slack
    app's setup stores both; see [The STRIDEr Slack app](08-slack-app.md#first-time-setup).
 6. **The hosted zone.** The Parameter Store parameter `/org/dns/ZoneId` must hold the ID of
-   the Route 53 hosted zone for `sandbox.serverlessops.io`, in the deployment account.
+   the Route 53 hosted zone that holds `strider.agents.platform.serverlessops.io`, in the
+   deployment account.
 
 The `AWS_CICD_ACCOUNT_ID` secret is expected from the organization, and `DEPLOYMENT_ACCOUNT_ID`
 was set on this repository when it was created.
@@ -44,7 +45,7 @@ was set on this repository when it was created.
 | `ModelId` | `us.openai.gpt-6-luna` | Bedrock inference profile the agent uses |
 | `ReasoningEffort` | `default` | How much the model reasons before answering |
 | `MaxPromptChars` | `16000` | Longest prompt the agent accepts. Raised from the default so a Slack thread's earlier messages fit. It applies to every caller of the agent. |
-| `Hostname` | `engineering-agents.sandbox.serverlessops.io` | Hostname Slack sends events to |
+| `Hostname` | `strider.agents.platform.serverlessops.io` | Hostname Slack sends events to |
 | `DnsZoneId` | `/org/dns/ZoneId` | Name of the Parameter Store parameter holding the hosted zone's ID |
 | `SlackSigningSecret` | `SLACK_SIGNING_SECRET` secret | The Slack signing secret. Hidden; kept in Secrets Manager by the stack. |
 | `SlackBotToken` | `SLACK_BOT_TOKEN` secret | The Slack bot token. Hidden; kept in Secrets Manager by the stack. |
