@@ -3,7 +3,7 @@ apiVersion: backstage.io/v1alpha1
 kind: Component
 metadata:
   name: agent-strider
-  description: AWS AgentCore agents for engineering tasks
+  description: Slack agent for leading STRIDE threat modeling sessions.
   annotations:
     github.com/project-slug: ServerlessOpsIO/agent-strider
     backstage.io/techdocs-ref: dir:.

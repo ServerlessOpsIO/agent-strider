@@ -1,6 +1,6 @@
 # engineering-agents / agent-strider
 
-AWS AgentCore agents for engineering tasks
+Slack agent for leading STRIDE threat modeling sessions.
 
 An AI agent built with the [Strands Agents SDK](https://strandsagents.com/) and hosted on
 [Amazon Bedrock AgentCore Runtime](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/agents-tools-runtime.html).

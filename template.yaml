@@ -3,7 +3,7 @@ Transform: AWS::Serverless-2016-10-31
 Description: >
   agent-strider
 
-  AWS AgentCore agents for engineering tasks
+  Slack agent for leading STRIDE threat modeling sessions.
 
 
 Parameters:
