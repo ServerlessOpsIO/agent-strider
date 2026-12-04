@@ -10,8 +10,8 @@ No new HTTP, Slack, CLI, or log interface is introduced. This contract describes
 
 ## Runtime and evidence
 
-- The existing [AgentCore request and reply contract](../../008-threat-model-session/contracts/agent-interface.md) and [Slack event contract](../../007-slack-agent-messaging/contracts/slack-events.md) are unchanged. For acceptance, send an ordinary addressed prompt that expects a reply; the existing CLI is the reference validation client.
+- The existing [AgentCore request and reply contract](../../008-threat-model-session/contracts/agent-interface.md) and [Slack event contract](../../007-slack-agent-messaging/contracts/slack-events.md) are unchanged. For acceptance, use the existing CLI to send an ordinary addressed prompt that expects a reply. Slack delivery is not part of acceptance.
 - A passing reply has `kind: answer`, text addressing the message, and a usable `requestId`. In the deployed runtime's CloudWatch logs, the [existing request record](../../003-observability/contracts/request-record.md) must have that same `requestId`, `kind: answer`, and a `modelId` equal to the exact deployed profile ID. A reply claiming a model name, a matching log for another request, or a matching ID in a failed request is not evidence of success.
-- Missing or mismatched evidence fails the rollout and requires restoration of the previous Nova deployment. That is an operator action, not per-request fallback behavior.
+- Deployment or acceptance failure requires verifying or restoring a working Nova deployment, not the exact prior image. Return `main` to Nova and correct the handbook to describe Nova even if Nova remains live. This is an operator action, not per-request fallback behavior.
 
 See the [validation guide](../quickstart.md) for the rollout procedure and the [data model](../data-model.md) for field relationships and rollout states.

@@ -4,7 +4,7 @@
 
 ## Summary
 
-Replace the Nova 2 Lite stopgap with the exact AWS-verified Claude Sonnet 5.5 US inference profile ID in `cfn-parameters.json`. The existing template carries that value into the runtime and its profile-scoped IAM permissions. Correct explicit current-model handbook references; the README is currently generic. Verify the profile and review live permissions before rollout, then send one ordinary production message and check its own request log. If either the reply or the exact ID check fails, restore the previous Nova deployment and mark the Sonnet rollout failed.
+Replace the Nova 2 Lite stopgap with the exact AWS-verified Claude Sonnet 5.5 US inference profile ID in `cfn-parameters.json`. The existing template carries that value into the runtime and its profile-scoped IAM permissions. Correct explicit current-model handbook references; the README is currently generic. Verify the profile and review live permissions before rollout, then send one ordinary message to the deployed runtime through the existing CLI and check its own request log. If deployment or acceptance fails, mark the Sonnet rollout failed and verify or restore a working Nova deployment; exact prior image restoration is not required. Return `main` to Nova even if Nova is already live, and correct the handbook to describe Nova.
 
 ## Technical Context
 
@@ -14,7 +14,7 @@ Replace the Nova 2 Lite stopgap with the exact AWS-verified Claude Sonnet 5.5 US
 
 **Storage**: No new storage or schema; existing runtime request logs are used for validation. Memory is unchanged.
 
-**Testing**: Existing `pipenv run test-unit` and `sam validate --lint`, diff/documentation review, and one post-deployment CLI smoke message with an exact `requestId` log join.
+**Testing**: Existing `pipenv run test-unit` and `sam validate --lint`, diff/documentation review, and one post-deployment CLI smoke message with an exact `requestId` log join. The CLI smoke test and matching log are sufficient for rollout acceptance; Slack delivery is not in scope.
 
 **Target Platform**: Existing Amazon Bedrock AgentCore Linux arm64 runtime; check metadata and permissions in the actual production account and source region.
 

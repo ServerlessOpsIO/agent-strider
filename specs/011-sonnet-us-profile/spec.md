@@ -11,13 +11,14 @@
 ## Clarifications
 
 - Q: What evidence is required before switching the live agent to the Claude Sonnet 5.5 US inference profile? → A: Verify the exact profile and review the live agent’s permissions before rollout. Use the post-deployment message as the first invocation test; no preflight invocation is required.
-- Q: What should happen to the live deployment if the post-deployment test does not produce both a valid reply and a matching model ID in its request log? → A: Restore the previous Nova 2 Lite deployment and mark the Sonnet rollout as failed.
+- Q: What should happen if deployment fails or the post-deployment test does not produce both a valid reply and a matching model ID in its request log? → A: Mark the Sonnet rollout failed and verify or restore a working Nova 2 Lite deployment. The exact prior image is not required. Return `main` to Nova even if Nova is already live, and correct the handbook to describe Nova rather than restoring stale GPT-6 Luna references.
+- Q: Does rollout acceptance require Slack delivery? → A: No. The existing CLI smoke test against the deployed runtime is sufficient; Slack delivery is not part of acceptance.
 
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Get and verify a reply from Claude Sonnet 5.5 (Priority: P1)
 
-As a developer, I can send the deployed agent a message the usual way and verify that its reply used Claude Sonnet 5.5 through a US inference profile rather than the Nova stopgap.
+As a developer, I can send the deployed agent a message through the existing CLI and verify that its reply used Claude Sonnet 5.5 through a US inference profile rather than the Nova stopgap.
 
 **Why this priority**: A successful reply and matching request record prove that the deployed agent made the switch, not just that its configuration changed.
 
@@ -33,16 +34,16 @@ As a developer, I can send the deployed agent a message the usual way and verify
 
 - A global profile or single-region model ID fails acceptance even if it produces a Claude Sonnet 5.5 reply.
 - If the US profile cannot be verified or invoked from the deployment account and region, acceptance is blocked. A reply from another model or profile does not count.
-- If the post-deployment test does not produce both a valid reply and a request log record with the exact deployed US profile ID, restore the previous Amazon Nova 2 Lite deployment and mark the Sonnet rollout as failed.
+- If deployment fails or the live stack reports a different model ID, do not send the acceptance message. If either acceptance check fails, the rollout also fails. In both cases, mark Sonnet failed, reconcile `main` and the handbook to Nova, and verify or restore a working Nova 2 Lite deployment as described in Clarifications.
 
 ## Requirements *(mandatory)*
 
 ### Functional Requirements
 
 - **FR-001**: The deployment MUST select the Amazon Bedrock US inference profile for Claude Sonnet 5.5 in place of Amazon Nova 2 Lite. A global profile and a single-region model ID are not acceptable substitutes.
-- **FR-002**: The deployed agent MUST answer a valid message through the selected profile using the existing messaging flow.
+- **FR-002**: The deployed agent MUST answer a valid message through the selected profile using the existing runtime messaging flow. Use the existing CLI for rollout acceptance; Slack delivery is not required.
 - **FR-003**: The request log record for that reply MUST show the exact model ID of the selected US inference profile.
-- **FR-004**: Every explicit reference to the current model in the handbook or README MUST agree with the new deployment selection. Generic and historical references need not change. The handbook currently names GPT-6 Luna despite the deployment parameter selecting Nova 2 Lite; the README refers to the configured model generically.
+- **FR-004**: Every explicit reference to the current model in the handbook or README MUST agree with the deployed selection: Sonnet after a successful rollout, or Nova after rollback. Generic and historical references need not change. The handbook currently names GPT-6 Luna despite the deployment parameter selecting Nova 2 Lite; the README refers to the configured model generically.
 - **FR-005**: The deployment change MUST be limited to the value of `ModelId` in `cfn-parameters.json`. Outside that value, only the current-model documentation updates in FR-004 are in scope. Agent code, prompts, skills, and tuning MUST remain unchanged.
 
 ### Key Entities
@@ -54,7 +55,7 @@ As a developer, I can send the deployed agent a message the usual way and verify
 
 ### Measurable Outcomes
 
-- **SC-001**: At least one valid post-deployment test message receives a reply that addresses the message, produced by Claude Sonnet 5.5 through the verified US profile.
+- **SC-001**: At least one valid post-deployment CLI test message receives a reply that addresses the message, produced by Claude Sonnet 5.5 through the verified US profile.
 - **SC-002**: The log record for that same test request shows an exact match to the verified US profile identifier.
 - **SC-003**: Zero explicit references in the handbook or README identify a different model or profile as the current deployment selection.
 

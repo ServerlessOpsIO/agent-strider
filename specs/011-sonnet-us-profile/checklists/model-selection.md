@@ -23,7 +23,7 @@
 ## Requirement Consistency
 
 - [ ] CHK007 - Do the spec, plan, and contract use the same identifier as the source of truth for the selected, deployed, and logged model, without conflating it with the model name or the permissions ARN? [Consistency, Spec §FR-001, Spec §FR-003, Plan §Phase 1, Contract §Deployment input]
-- [ ] CHK008 - Do the rollout requirements consistently distinguish restoration of the previous Nova deployment from automatic per-request fallback? [Consistency, Spec §Clarifications, Plan §Summary, Contract §Runtime and evidence]
+- [ ] CHK008 - Do the rollout requirements consistently distinguish operator recovery of a working Nova deployment from automatic per-request fallback? [Consistency, Spec §Clarifications, Plan §Summary, Contract §Runtime and evidence]
 - [ ] CHK009 - Is the plan's conditional correction of stale routing guidance consistent with the spec's limit to current-model documentation updates, and is that boundary explicit? [Consistency, Ambiguity, Spec §FR-004–FR-005, Plan §Project Structure]
 
 ## Acceptance Criteria Quality
@@ -34,10 +34,10 @@
 
 ## Scenario Coverage
 
-- [ ] CHK013 - Does the primary scenario name the existing messaging flow and state whether any change to its interface or request log is in scope? [Coverage, Spec §User Story 1, Spec §FR-002–FR-003, Contract §Runtime and evidence]
+- [ ] CHK013 - Does the primary scenario identify the CLI as the acceptance channel, exclude Slack delivery from acceptance, and state whether any change to the existing messaging interface or request log is in scope? [Coverage, Spec §User Story 1, Spec §FR-002–FR-003, Contract §Runtime and evidence]
 - [ ] CHK014 - Are blocked-rollout outcomes defined when the exact profile or effective permissions cannot be established, rather than leaving a substitute model or profile open as an alternative? [Coverage, Spec §Edge Cases, Spec §Assumptions, Quickstart §1]
 - [ ] CHK015 - Are the disposition and recovery requirements clear if deployment fails or the live profile ID differs before the acceptance message is sent? [Coverage, Gap, Spec §Edge Cases, Quickstart §2]
-- [ ] CHK016 - Are the recovery requirements complete about identifying and restoring the prior Nova deployment, documenting recovery separately from Sonnet acceptance, and escalating if restoration cannot be confirmed? [Coverage, Spec §Clarifications, Quickstart §1, Quickstart §4]
+- [ ] CHK016 - Are the recovery requirements complete about verifying or restoring a working Nova deployment without requiring the exact prior image, returning `main` and the handbook to Nova even if Nova is still live, documenting recovery separately from Sonnet acceptance, and escalating if recovery cannot be confirmed? [Coverage, Spec §Clarifications, Quickstart §1, Quickstart §4]
 
 ## Edge Case Coverage
 

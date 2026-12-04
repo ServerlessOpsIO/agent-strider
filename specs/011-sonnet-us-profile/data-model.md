@@ -12,7 +12,7 @@ The change adds no persisted entities, schema changes, or migrations.
 
 ## Rollout states
 
-- **Nova baseline → Ready** only after profile and permissions verification, scope checks, and identification of the restorable prior deployment. Otherwise stay on Nova and mark the rollout blocked.
+- **Nova baseline → Ready** only after profile and permissions verification, scope checks, and confirmation of the Nova baseline and recovery path. Otherwise stay on Nova and mark the rollout blocked.
 - **Ready → Deployed, unverified** after the production deploy succeeds and the stack reports the verified ID.
-- **Deployed, unverified → Accepted** only when the valid reply and exact matching log are both present for the one smoke message.
-- **Deployed, unverified → Failed** if either piece of evidence is missing or wrong. Restore Nova and record restoration separately; do not mark the Sonnet rollout accepted. A failed deployment does not proceed to the acceptance test; verify or restore the Nova baseline.
+- **Deployed, unverified → Accepted** only when the valid reply and exact matching log are both present for the one CLI smoke message. Slack delivery is not part of acceptance.
+- **Ready or Deployed, unverified → Failed** if deployment fails, the live ID differs, or acceptance evidence is missing or wrong. Do not run the acceptance test after a deployment failure or live ID mismatch. Return `main` to Nova and correct the handbook to describe Nova even if Nova is still live. Verify or restore a working Nova deployment, not necessarily the exact prior image, and record recovery separately from Sonnet acceptance.

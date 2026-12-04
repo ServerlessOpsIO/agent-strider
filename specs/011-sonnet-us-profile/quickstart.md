@@ -45,9 +45,11 @@ pipenv run test-unit
 sam validate --lint
 ```
 
-**Expected**: Outside planning artifacts, only `ModelId` and in-scope documentation change. Every explicit current-model reference matches the verified selection; generic and historical references may remain. Unit checks and lint pass, but neither proves live availability. Merge only after Step 1: the merge triggers the existing `Main` build/deploy. Branch CI is not a live test. Wait for production deployment to succeed, then verify the stack's `ModelId` exactly matches `PROFILE_ID` by repeating the parameter query from Step 1. If deployment fails or the value differs, do not send the acceptance message; verify or restore the Nova baseline.
+**Expected**: Outside planning artifacts, only `ModelId` and in-scope documentation change. Every explicit current-model reference matches the verified selection; generic and historical references may remain. Unit checks and lint pass, but neither proves live availability. Merge only after Step 1: the merge triggers the existing `Main` build/deploy. Branch CI is not a live test. Wait for production deployment to succeed, then verify the stack's `ModelId` exactly matches `PROFILE_ID` by repeating the parameter query from Step 1. If deployment fails or the value differs, do not send the acceptance message. Mark the rollout failed and follow Step 4 even if Nova is already live.
 
-## 3. Send one message and match its log
+## 3. Send one CLI message and match its log
+
+The existing CLI and the matching request log are sufficient for rollout acceptance. Slack delivery is not tested as part of acceptance.
 
 ```bash
 export AGENT_RUNTIME_ARN=$(aws cloudformation describe-stacks --region "$AWS_REGION" \
@@ -72,4 +74,8 @@ Allow up to five minutes after a valid reply for log delivery; retry only the lo
 
 ## 4. Restore on failure
 
-If either acceptance check fails (including no reply, generic error, missing record or a different ID), mark the Sonnet rollout **failed**. Revert the Sonnet parameter and matching documentation changes through the normal `main` process; let `Main` redeploy the previous Nova configuration and wait for stack success. If the normal revert deployment cannot restore it, use the recorded last-known-good deployment inputs and artifact through the approved production recovery process. Recheck `ModelId` on the live stack and the runtime selection/role: they must point to `us.amazon.nova-2-lite-v1:0`. Verify service recovery with an ordinary message and its matching Nova log after restoration; record the restore result separately. Do not accept Sonnet based on Nova recovery. Escalate if restoration cannot be confirmed.
+If deployment fails, the live stack does not report the verified profile ID, or either acceptance check fails (including no reply, generic error, missing record or a different ID), mark the Sonnet rollout **failed**.
+
+1. **Reconcile the repository.** Through the normal `main` process, return `ModelId` to `us.amazon.nova-2-lite-v1:0` even if Nova is already live. Correct the handbook to describe Nova; do not restore stale GPT-6 Luna references.
+2. **Verify or restore live service.** Check whether Nova is still live and check the outcome of any deployment triggered by the `main` correction. If restoration is needed, use the normal `Main` deployment path. If it cannot restore service, use the approved production recovery process with the recorded last-known-good inputs and artifact. A working Nova deployment is required; the exact prior image need not be restored.
+3. **Confirm recovery.** Check that the live stack `ModelId`, runtime selection, and role point to `us.amazon.nova-2-lite-v1:0`. Verify service with one ordinary message and its matching Nova request log. Record the recovery result separately and escalate if it cannot be confirmed. Do not accept Sonnet based on Nova recovery.

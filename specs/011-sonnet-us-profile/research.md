@@ -22,7 +22,7 @@
 
 ## 4. Verify a reply and its own log; restore on failure
 
-- **Decision**: Use the existing CLI (`scripts/invoke.py`) against the live AgentCore endpoint for the one smoke message. Match the reply's `requestId` in CloudWatch and compare `modelId` exactly. Use the normal `Main` workflow to deploy; capture the prior Nova deployment before merging and use the production workflow with a revert to restore it on failure.
+- **Decision**: Use the existing CLI (`scripts/invoke.py`) against the live AgentCore endpoint for the one smoke message. Match the reply's `requestId` in CloudWatch and compare `modelId` exactly. Use the normal `Main` workflow to deploy and capture the prior Nova deployment before merging. On failure, return `main` to Nova and correct the handbook to describe Nova even if Nova is still live. Verify or restore a working Nova deployment; exact prior image restoration is not required. Slack delivery is not an acceptance criterion.
 - **Rationale**: The CLI exposes the correlation ID directly. The log records the configured model ID even on errors, so it is evidence only in combination with a valid reply for that very request. `Branches` runs build checks but does not deploy; a successful pipeline is not runtime acceptance. Reverting keeps the repository and live model selection aligned.
 - **Alternatives considered**: Slack smoke test (same runtime, less direct ID correlation), accepting success from a stack parameter or log alone, or silently falling back to Nova. None is preferable to the explicit paired evidence and rollback.
 
