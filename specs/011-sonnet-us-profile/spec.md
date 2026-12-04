@@ -1,8 +1,8 @@
 # Feature Specification: Claude Sonnet 5.5 US Inference Profile
 
-**Feature Branch**: Existing working branch (unchanged)
+**Feature Branch**: `feature/011-sonnet-us-profile`
 
-**Created**: Date not recorded
+**Created**: 2026-12-02
 
 **Status**: Draft
 
