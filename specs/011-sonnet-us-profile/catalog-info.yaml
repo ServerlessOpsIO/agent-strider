@@ -1,0 +1,32 @@
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: agent-strider-spec-011
+  title: 011 - Use Claude Sonnet 5.5 through a US inference profile
+  description: As a developer, my agent uses Claude Sonnet 5.5 through a US inference profile in place of the model it uses today.
+  annotations:
+    github.com/project-slug: ServerlessOpsIO/agent-strider
+    serverlessops.io/spec-dir: specs/011-sonnet-us-profile
+    serverlessops.io/spec-number: '011'
+    serverlessops.io/spec-issue: '33'
+    serverlessops.io/spec-type: feature
+    backstage.io/source-location: url:https://github.com/ServerlessOpsIO/agent-strider/tree/main/specs/011-sonnet-us-profile/
+    backstage.io/techdocs-ref: dir:.
+  tags:
+  - speckit
+  links:
+  - url: https://github.com/ServerlessOpsIO/agent-strider/blob/main/specs/011-sonnet-us-profile/spec.md
+    title: Specification
+    icon: docs
+  - url: https://github.com/ServerlessOpsIO/agent-strider/blob/main/specs/011-sonnet-us-profile/plan.md
+    title: Implementation plan
+    icon: docs
+  - url: https://github.com/ServerlessOpsIO/agent-strider/issues/33
+    title: Spec tracking issue
+    icon: github
+spec:
+  type: doc-spec
+  owner: group:00gjdgxs1ur6lsu
+  system: engineering-agents
+  dependsOn:
+  - component:default/agent-strider
