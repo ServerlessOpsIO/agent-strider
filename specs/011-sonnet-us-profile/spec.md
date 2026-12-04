@@ -11,6 +11,7 @@
 ## Clarifications
 
 - Q: What evidence is required before switching the live agent to the Claude Sonnet 5.5 US inference profile? → A: Verify the exact profile and review the live agent’s permissions before rollout. Use the post-deployment message as the first invocation test; no preflight invocation is required.
+- Q: What should happen to the live deployment if the post-deployment test does not produce both a valid reply and a matching model ID in its request log? → A: Restore the previous Nova 2 Lite deployment and mark the Sonnet rollout as failed.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -32,7 +33,7 @@ As a developer, I can send the deployed agent a message the usual way and verify
 
 - A global profile or single-region model ID fails acceptance even if it produces a Claude Sonnet 5.5 reply.
 - If the US profile cannot be verified or invoked from the deployment account and region, acceptance is blocked. A reply from another model or profile does not count.
-- A reply with a missing or mismatched model ID in its request log does not satisfy acceptance.
+- If the post-deployment test does not produce both a valid reply and a request log record with the exact deployed US profile ID, restore the previous Amazon Nova 2 Lite deployment and mark the Sonnet rollout as failed.
 
 ## Requirements *(mandatory)*
 
