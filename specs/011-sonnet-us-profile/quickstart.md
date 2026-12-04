@@ -32,6 +32,8 @@ aws iam get-role-policy --role-name "$ROLE" --policy-name AgentRuntime \
 
 **Expected**: The profile is active, system-defined, for Claude Sonnet 5.5, routes only to verified US destinations, and supports the existing Converse path. Confirm model access in the deployment account and any provider prerequisites without making an inference call. Compare the live role's Nova policy with the existing template resolved using the verified ID: both the profile resource and the foundation-model condition must resolve to the Sonnet profile ARN. Review invocation actions, permission boundaries, and applicable SCPs for all returned destinations. If any prerequisite is missing or uncertain, stop without merging; do not change IAM in this feature or choose another profile. **No preflight invocation.**
 
+Whoever performs the rollout must record the verified profile and effective-permission evidence in a comment on issue #33 before merging. That comment is the record required to proceed; it does not replace the prerequisite checks above.
+
 ## 2. Review the change and deploy
 
 Set `ModelId` to `PROFILE_ID` in `cfn-parameters.json` and reconcile the current-model references identified in [research](research.md). On the implementation branch, review against the target base:

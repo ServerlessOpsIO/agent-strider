@@ -4,7 +4,7 @@
 
 ## Summary
 
-Replace the Nova 2 Lite stopgap with the exact AWS-verified Claude Sonnet 5.5 US inference profile ID in `cfn-parameters.json`. The existing template carries that value into the runtime and its profile-scoped IAM permissions. Correct explicit current-model handbook references; the README is currently generic. Verify the profile and review live permissions before rollout, then send one ordinary message to the deployed runtime through the existing CLI and check its own request log. If deployment or acceptance fails, mark the Sonnet rollout failed and verify or restore a working Nova deployment; exact prior image restoration is not required. Return `main` to Nova even if Nova is already live, and correct the handbook to describe Nova.
+Replace the Nova 2 Lite stopgap with the exact AWS-verified Claude Sonnet 5.5 US inference profile ID in `cfn-parameters.json`. The existing template carries that value into the runtime and its profile-scoped IAM permissions. Correct explicit current-model handbook references; the README is currently generic. Verify the profile and review live permissions before rollout. Whoever performs the rollout records the verified profile and effective-permission evidence in a comment on issue #33; that comment is the record required to proceed. After deployment, send one ordinary message to the deployed runtime through the existing CLI and check its own request log. If deployment or acceptance fails, mark the Sonnet rollout failed and verify or restore a working Nova deployment; exact prior image restoration is not required. Return `main` to Nova even if Nova is already live, and correct the handbook to describe Nova.
 
 ## Technical Context
 

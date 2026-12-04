@@ -10,7 +10,7 @@
 
 ## Clarifications
 
-- Q: What evidence is required before switching the live agent to the Claude Sonnet 5.5 US inference profile? → A: Verify the exact profile and review the live agent’s permissions before rollout. Use the post-deployment message as the first invocation test; no preflight invocation is required.
+- Q: What evidence is required before switching the live agent to the Claude Sonnet 5.5 US inference profile? → A: Verify the exact profile and review the live agent’s permissions before rollout. Whoever performs the rollout records the verified profile and effective-permission evidence in a comment on issue #33. That comment is the record required to proceed with rollout. Use the post-deployment message as the first invocation test; no preflight invocation is required.
 - Q: What should happen if deployment fails or the post-deployment test does not produce both a valid reply and a matching model ID in its request log? → A: Mark the Sonnet rollout failed and verify or restore a working Nova 2 Lite deployment. The exact prior image is not required. Return `main` to Nova even if Nova is already live, and correct the handbook to describe Nova rather than restoring stale GPT-6 Luna references.
 - Q: Does rollout acceptance require Slack delivery? → A: No. The existing CLI smoke test against the deployed runtime is sufficient; Slack delivery is not part of acceptance.
 
