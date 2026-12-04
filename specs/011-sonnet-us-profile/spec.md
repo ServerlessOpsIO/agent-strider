@@ -8,6 +8,10 @@
 
 **Input**: Replace the agent’s Amazon Nova 2 Lite stopgap with Claude Sonnet 5.5 through an Amazon Bedrock US inference profile. Update current-model references in the handbook and README where present. Do not change agent code, prompts, skills, or tuning.
 
+## Clarifications
+
+- Q: What evidence is required before switching the live agent to the Claude Sonnet 5.5 US inference profile? → A: Verify the exact profile and review the live agent’s permissions before rollout. Use the post-deployment message as the first invocation test; no preflight invocation is required.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Get and verify a reply from Claude Sonnet 5.5 (Priority: P1)
@@ -55,5 +59,5 @@ As a developer, I can send the deployed agent a message the usual way and verify
 
 ## Assumptions
 
-- The deployment account is believed to have access to Claude Sonnet 5.5 in Amazon Bedrock. Confirm access and the exact US profile identifier for the deployment region before rollout; do not infer the identifier from the model name.
+- The deployment account is believed to have access to Claude Sonnet 5.5 in Amazon Bedrock. Before rollout, verify the exact US profile identifier for the deployment region and review the live agent’s permissions to invoke it. Do not infer the identifier from the model name. The post-deployment message is the first invocation test; no preflight invocation is required.
 - Use one ordinary message and its existing request log for the post-deployment check. No new logging, routing behavior, performance target, or tuning is requested.
